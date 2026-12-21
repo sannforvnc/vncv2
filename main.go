@@ -224,6 +224,8 @@ func private(r *http.Request, u user) (any, error) {
 		return checkout(r, u)
 	}
 	switch r.URL.Path {
+	case "/api/admin/costs":
+		return costs(r, u)
 	case "/api/admin/capacity":
 		return capacity(r, u)
 	case "/api/affiliate", "/api/admin/rates", "/api/admin/commissions":

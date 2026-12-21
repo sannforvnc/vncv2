@@ -11,6 +11,7 @@ const tabs = {
   accounts: "Provider",
   capacity: "Alokasi",
   analytics: "Analitik sandbox",
+  costs: "Laba transaksi",
   tickets: "Dukungan",
   products: "Produk & Harga",
   customers: "Pelanggan",
@@ -403,6 +404,31 @@ export function Admin({
           </button>
         </form>
       )}
+      {tab === "costs" && !busy && data.length > 0 && (
+        <>
+          <button
+            className="outline"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(
+                new Blob([JSON.stringify(data, null, 2)], {
+                  type: "application/json",
+                }),
+              );
+              a.download = "laba-sandbox.json";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }}
+          >
+            Ekspor laporan JSON
+          </button>
+          <b>
+            {data.some((r) => r.net == null)
+              ? "Lengkapi biaya sebelum menghitung total laba"
+              : "Total laba bersih " + rp(data.reduce((v, r) => v + r.net, 0))}
+          </b>
+        </>
+      )}
       {tab === "capacity" && (
         <>
           <p>
@@ -787,19 +813,107 @@ export function Admin({
                     </button>
                   )}
               </>
+            ) : tab === "costs" ? (
+              <>
+                <b>
+                  {row.title} · {row.status}
+                </b>
+                <p>
+                  {row.id} · {new Date(row.created).toLocaleDateString("id-ID")}
+                </p>
+                <p>
+                  Penjualan {rp(row.amount)} · Modal {rp(row.cost)} · Komisi{" "}
+                  {rp(row.commission)} · Refund {rp(row.refund)}
+                </p>
+                <p>
+                  Biaya gateway tercatat:{" "}
+                  {row.reported_fee == null
+                    ? "Belum diketahui"
+                    : rp(row.reported_fee)}
+                </p>
+                <strong>
+                  {row.net == null
+                    ? "Menunggu konfirmasi biaya"
+                    : "Laba kotor " +
+                      rp(row.gross) +
+                      " · Bersih " +
+                      rp(row.net) +
+                      (row.margin == null
+                        ? ""
+                        : " · Margin " + row.margin + "%")}
+                </strong>
+                {superadmin && (
+                  <details>
+                    <summary>Konfirmasi biaya (IDR)</summary>
+                    <form
+                      key={row.version}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = new FormData(e.currentTarget);
+                        load("costs", {
+                          order: row.id,
+                          status: row.status,
+                          version: row.version,
+                          ...Object.fromEntries(
+                            [...form.entries()].map(([k, v]) => [k, Number(v)]),
+                          ),
+                        });
+                      }}
+                    >
+                      {Object.entries({
+                        gateway: "Gateway aktual",
+                        operations: "Operasional",
+                        tax: "Pajak",
+                        extra: "Tambahan",
+                        recovered: "Modal dikembalikan provider",
+                      }).map(([key, label]) => (
+                        <label key={key}>
+                          {label}
+                          <input
+                            required
+                            name={key}
+                            type="number"
+                            min="0"
+                            max={
+                              key === "recovered"
+                                ? row.status === "refunded"
+                                  ? row.cost
+                                  : 0
+                                : 100000000000
+                            }
+                            defaultValue={
+                              row[key] ??
+                              (key === "gateway"
+                                ? row.reported_fee
+                                : key === "recovered" && row.status === "paid"
+                                  ? 0
+                                  : "") ??
+                              ""
+                            }
+                          />
+                        </label>
+                      ))}
+                      <button disabled={busy} className="primary">
+                        Simpan biaya
+                      </button>
+                    </form>
+                  </details>
+                )}
+              </>
             ) : tab === "analytics" ? (
               <>
                 <b>
                   {row.title} · {row.sales} penjualan
                 </b>
                 <p>
-                  Pendapatan {rp(row.revenue)} · Modal {rp(row.cost)} · Biaya
-                  gateway {rp(row.fees)} · Komisi {rp(row.commissions)} · Refund{" "}
-                  {rp(row.refunds)}
+                  Pendapatan {rp(row.revenue)} · Modal awal {rp(row.cost)} ·
+                  Komisi {rp(row.commissions)} · Refund {rp(row.refunds)}
                 </p>
                 <p>
-                  Kontribusi sebelum pajak dan biaya operasional:{" "}
-                  {rp(row.revenue - row.cost - row.fees - row.commissions)}
+                  Kontribusi bersih:{" "}
+                  {row.net == null
+                    ? row.incomplete + " transaksi perlu konfirmasi biaya"
+                    : rp(row.net)}
                 </p>
               </>
             ) : tab === "levels" || tab === "customers" ? (

@@ -222,11 +222,12 @@ func webhook(r *http.Request) error {
 
 type paymentData struct {
 	External_id, Payment_request_id, Currency, Status string
-	Amount, Fee                                       int64
+	Amount                                            int64
+	Fee                                               *int64
 }
 
 func applyPayment(ctx context.Context, eventID, kind string, d paymentData) error {
-	if d.Amount <= 0 || d.Fee < 0 || d.External_id == "" || d.Payment_request_id == "" || d.Currency != "IDR" {
+	if d.Amount <= 0 || (d.Fee != nil && *d.Fee < 0) || d.External_id == "" || d.Payment_request_id == "" || d.Currency != "IDR" {
 		return invalid
 	}
 	if (kind == "payment.expired" && d.Status != "expired") || (kind == "payment.failed" && d.Status != "failed") || (kind == "payment.paid" && d.Status != "succeeded") {

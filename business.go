@@ -76,12 +76,13 @@ func business(r *http.Request, u user) (any, error) {
 	case "GET /api/admin/accounts":
 		return rows(ctx, "select * from provider_accounts order by priority,service")
 	case "GET /api/admin/analytics":
-		return rows(ctx, `select title,count(*) filter(where status='paid') sales,
- coalesce(sum(amount) filter(where status='paid'),0)::bigint revenue,
- coalesce(sum(cost) filter(where status='paid'),0)::bigint cost,
- coalesce(sum(fee),0)::bigint fees,coalesce(sum(reward) filter(where status='paid'),0)::bigint commissions,
- coalesce(sum(amount) filter(where status='refunded'),0)::bigint refunds
- from orders where not live and kind<>'topup' and status in ('paid','refunded') group by title`)
+		return rows(ctx, `select product,title,count(*) filter(where status='paid') sales,
+ sum(revenue)::bigint revenue,sum(cost)::bigint cost,
+ case when count(reported_fee)=count(*) then sum(reported_fee)::bigint end fees,
+ sum(commission)::bigint commissions,sum(refund)::bigint refunds,
+ count(*)-count(net) incomplete,
+ case when count(net)=count(*) then sum(net)::bigint end net
+ from profit_report group by product,title order by net desc nulls last,title`)
 	}
 	if r.Method != "POST" {
 		return nil, invalid

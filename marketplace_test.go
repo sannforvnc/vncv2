@@ -301,6 +301,16 @@ func TestMarketplace(t *testing.T) {
 		t.Fatal("incorrect renewal debit")
 	}
 	call(owner, "admin/analytics", nil, 200)
+	if e = db.QueryRow(ctx, "select reported_fee is null and net is null from profit_report where id=$1", id).Scan(&ok); e != nil || !ok {
+		t.Fatal("unknown fee", e)
+	}
+	review := M{"order": id, "status": "paid", "gateway": 500, "operations": 100, "extra": 200, "tax": 300, "recovered": 0}
+	call(buyer, "admin/costs", review, 403)
+	call(owner, "admin/costs", review, 200)
+	call(owner, "admin/costs", review, 422)
+	if !strings.Contains(call(owner, "admin/costs", nil, 200), `"net":5500`) {
+		t.Fatal("net after fees")
+	}
 	exec(fmt.Sprintf("insert into orders(id,owner_id,product,title,amount,cost,live,status) values('30000000-0000-4000-8000-000000000005','%s',%d,'refund',5000,2000,false,'paid');insert into subscriptions(order_id,expires) values('30000000-0000-4000-8000-000000000005',now())", buyer, product))
 	refund := M{"order": "30000000-0000-4000-8000-000000000005"}
 	call(buyer, "admin/refund", refund, 403)
@@ -495,9 +505,23 @@ func TestMarketplace(t *testing.T) {
 		pay := M{"order": oid, "action": "pay"}
 		call(owner, "admin/commissions", pay, 200)
 		call(owner, "admin/commissions", pay, 422)
+		review["order"] = oid
+		call(owner, "admin/costs", review, 200)
+		if e = db.QueryRow(ctx, "select net=amount-cost-1100-2500 from profit_report where id=$1", oid).Scan(&ok); e != nil || !ok {
+			t.Fatal("commission expense", e)
+		}
 		if n == 0 {
 			exec(fmt.Sprintf("update wallets set balance=1000 where owner_id='%s'", partner))
 			call(owner, "admin/refund", M{"order": oid}, 200)
+			if e = db.QueryRow(ctx, "select net is null from profit_report where id=$1", oid).Scan(&ok); e != nil || !ok {
+				t.Fatal("refund invalidates costs", e)
+			}
+			after := M{"order": oid, "status": "refunded", "version": 1, "gateway": 500, "operations": 100, "extra": 200, "tax": 300, "recovered": 1000}
+			call(owner, "admin/costs", after, 200)
+			if e = db.QueryRow(ctx, "select net=-cost-100 and commission=0 from profit_report where id=$1", oid).Scan(&ok); e != nil || !ok {
+				t.Fatal("net refund", e)
+			}
+
 		}
 	}
 	if e = db.QueryRow(ctx, "select balance=1000 and (select sum(amount) from commission_debts)=0 from wallets where owner_id=$1", partner).Scan(&ok); e != nil || !ok {

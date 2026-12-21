@@ -44,6 +44,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:648475a9ad1684206fb222baf073a29dcf13c8c6d95259310ff651a317d83625 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:341bbc451cd709a73589f932aa71a9725949d9545c457f607b87f2f504209475 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -54,7 +58,7 @@
 | Supabase PostgreSQL, Auth, peran, API, audit | IN_PROGRESS | Stub identitas lokal; OAuth, MFA, sesi lintas domain, RLS aktual BLOCKED |
 | Marketplace VPS, J2ME, Cloud, Hosting, cPanel, Digital | IN_PROGRESS | 29 paket simulasi; listing publik, filter, editor. Belum ada delivery resmi |
 | Harga, kupon, reseller | IN_PROGRESS | Gold dan kupon teruji lokal. Harga massal, penawaran personal, histori dan promo terjadwal diuji. Referral dan komisi sandbox teruji; grosir dan toko belum ada |
-| Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal sandbox via API teruji; refund asli, laba bersih belum ada |
+| Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal sandbox via API teruji; laba sandbox teruji, refund asli belum ada |
 | Fintar | IN_PROGRESS | Mock QRIS, tanda tangan, rekonsiliasi PASSED; sandbox resmi dan refund gateway BLOCKED |
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; reservasi internal teruji, provisioning belum ada |
 | Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
@@ -71,7 +75,7 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–012, identitas dan HTTP tiruan; restore 29 paket dan 27 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–013, identitas dan HTTP tiruan; restore 29 paket dan 28 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
@@ -100,6 +104,10 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 Domain publik FAILED: ZETA_CHECK_DOMAINS=1 go test -v -run TestPublicRoutes . pada 21 Des 2026 dari sandbox: DNS gagal untuk zetacloud, login, console, api-zetav1. vnc gagal HTTPS. admin TLS terverifikasi tetapi /api/health gagal. Tidak ada perubahan DNS. Admin → Domain, larangan akses pelanggan, uji sertifikat lokal dan regresi 390×844 PASSED.
 
 B15 (P2 marketplace_test.go): rotasi tambahan mengubah jumlah konfigurasi sebelum assertion. Pindahkan rotasi sesudah pemeriksaan asal. PASSED. Migrasi 012: 12 permintaan satu slot, duplikasi akun, masa berlaku, wilayah, image dan kuota diuji lokal; Chromium desktop -race dan 390×844 lulus untuk membuat dan melepas reservasi uji. Staging update, rollback dan pemulihan terenkripsi PASSED. Belum mengikat reservasi ke pembayaran atau membuat VM.
+
+B16 (P1 payment.go, business.go): fee tidak tersedia tercatat sebagai nol dan memperbesar kontribusi. Kini nilai kosong dipertahankan, laba menunggu konfirmasi semua biaya, termasuk transaksi lama. Uji penyesuaian refund, komisi dan laba Rp5.500, desktop -race dan mobile 390×844 PASSED. Form input biaya diuji melalui API; unduhan laporan belum diverifikasi. Instalasi staging dan pemulihan skema lokal PASSED.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -28,6 +28,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:b8cfced8c42ec97b6aac55bef3aa968848112c036869babac49a4d73474fe5fe -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e73723300a546c23c2ad6300fb690e66ff52b99865a0264d97956ef8c15eecd6 -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -64,6 +68,10 @@ POST /api/automatic {order, enabled, price, days}. Price and duration must match
 GET /api/admin/domains: six fixed hostnames, DNS resolution, HTTPS verification, certificate expiration, time and database probe. Read only; one minute cache.
 
 GET admin/capacity: DigitalOcean trial capacity and active holds. Superadmin POST admin/accounts adds optional region, limit and safety. POST admin/capacity with id UUID, region, plan and image to hold one slot for five minutes, id alone to release. Internal sandbox reservations only.
+
+GET admin/costs returns transaction economics, reviewed net and margin or null. POST admin/costs (superadmin only) expects order, status, version (0 initially), gateway, operations, tax, extra, recovered. IDR integers. Only refunded orders can recover provider cost. Refund requires renewed confirmation.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
