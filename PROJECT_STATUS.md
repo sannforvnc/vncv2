@@ -60,6 +60,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:ee0f20a256c688bd8c3e00220a948831681517975e65f3310752fab6af5cb440 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:626aacd04cddeef8af6a9438544b970b8672d9b34320597115959f6bea14b78f -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -136,6 +140,10 @@ B17 (P2 console_test.go): fixture gagal kompilasi karena metode metadata salah, 
 - B20 (P2 scripts/ dan ci.yml): penetapan variabel bisa menutupi kegagalan dan glob ambigu. Perbaiki deklarasi dan path; ShellCheck + actionlint PASSED. Ubuntu 22.04/24.04 dengan systemd belum diuji lokal (Ubuntu 26.04 sandbox-init), reboot VPS dan layanan hosted BLOCKED. Berikutnya periksa hasil CI runner target, uji host bersih, dan tuntaskan gerbang aplikasi sebelumnya. Tanpa release atau tag stabil.
 
 GitHub 2723904: branch pengembangan terkonfirmasi, security dan release candidate PASSED. B21 (P1 .github/workflows/installer.yml): Ubuntu 22.04 tidak menemukan paket PostgreSQL 16 (exit 100). Tambahkan scripts/pg-repo.sh dengan verifikasi fingerprint, dukung pemasangan client yang cocok di install.sh. ShellCheck/actionlint PASSED, verifikasi ulang target di GitHub Actions diperlukan.
+
+GitHub 48e889e: CI, security dan paket PASSED. B21 PASSED tahap dependensi Ubuntu 22.04. Uji instalasi 24.04 PASSED. B22 (P1 scripts/backup.sh, scripts/restore.sh): versi mayor pg_dump bawaan runner 22.04 lebih baru, dump memuat transaction_timeout yang tidak didukung server 16. scripts/pg-client.sh memilih client sesuai server dan menolak versi berbeda. Uji lokal restore 29 produk PASSED. Tes regresi scripts/test-host.sh wajib lulus pada kedua versi. Gunakan hasil workflow installer pada SHA terbaru sebagai bukti akhir untuk runner, bukan bukti reboot VPS.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -4,6 +4,8 @@ umask 077
 cd "$(dirname "$0")"
 source deploy/env.sh
 load_config /etc/zetacloud/runtime.env
+source scripts/pg-client.sh
+select_pg_client
 dir=/var/backups/zetacloud
 install -d -m700 "$dir"
 exec 8>"$dir/lock"
