@@ -12,6 +12,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:16ee1bfa03e2610dcc7a3e9af7a3c76cf840eecc700e3a47ba1843a6c97cd301 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c813ec533377d623217bbc00afc02d79a8301688cf67ca8dddd7b68395ba397b -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -25,7 +29,7 @@
 | Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal, refund asli, laba bersih belum ada |
 | Fintar | IN_PROGRESS | Mock QRIS, tanda tangan, rekonsiliasi PASSED; sandbox resmi dan refund gateway BLOCKED |
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; alokasi dan provisioning belum ada |
-| Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | NOT_STARTED | Adapter, kemampuan, kuota, health, reservasi, provisioning |
+| Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
 | VPS, SSH, WebSocket | NOT_STARTED | Manajemen, konsol, kredensial, otorisasi dan tes |
 | JAR/JAD, Docker FreeJ2ME, RMS, noVNC | NOT_STARTED | Sesi, backup, kontrol sentuh, uji Android/iOS |
 | Hosting dan lisensi | NOT_STARTED | Deployment, situs, database, TLS, batas, suspend, backup, reseller resmi |
@@ -39,17 +43,19 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–006, identitas dan HTTP tiruan; restore 29 paket dan 19 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–007, identitas dan HTTP tiruan; restore 29 paket dan 19 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
-Bukti tambahan: GOFLAGS=-race ZETA_BROWSER=1 scripts/test-db.sh PASSED di Chromium 390×844. Satu dari 16 checkout bersamaan berhasil untuk satu stok. scripts/test-install.sh dan scripts/test-proxy.sh PASSED di Ubuntu 26.04 pada 6 hostname lokal; bukan uji sertifikat publik. Bukti SMTP2GO hanya HTTP tiruan. Dokumentasi tersedia di akar checkout.
+Bukti tambahan: scripts/test-aws.sh PASSED dengan AWS Emulator 1.0.1348 dan CLI 2.44.5, termasuk STS lokal dan respons EC2 kosong. GOFLAGS=-race ZETA_BROWSER=1 scripts/test-db.sh PASSED di Chromium 390×844. Satu dari 16 checkout bersamaan berhasil untuk satu stok. scripts/test-install.sh dan scripts/test-proxy.sh PASSED di Ubuntu 26.04 pada 6 hostname lokal; bukan uji sertifikat publik. Bukti SMTP2GO hanya HTTP tiruan. Dokumentasi tersedia di akar checkout.
 
 B06 (P1, payment.go): webhook hilang menahan stok. Worker membaca transaksi pending dengan payment_id dan memverifikasi data sebelum settlement. Tes respons sukses lalu webhook ganda PASSED. B07 (P2, mail.go): crash setelah pengiriman bisa menggandakan email. Intent tersimpan sebelum menghubungi API; status ambigu masuk uncertain untuk ditinjau tanpa pengiriman otomatis. Uji pemulihan worker PASSED.
 
-B08 (P1 terbuka, payment.go): transaksi tanpa payment_id setelah respons jaringan hilang tidak bisa dicocokkan dengan polling ID. Mode live tetap ditolak; verifikasi merchant dan rekonsiliasi external_id belum diuji.
+B08 (P1, payment.go): ID gateway hilang sesudah koneksi terputus. Pencarian memakai external_id dan merchant_ref UUID backend, nominal dan mode. Uji pemulihan mock PASSED. Pesanan lama tanpa referensi tetap perlu ditinjau.
 
-Urutan berikut: rekonsiliasi ketika ID hilang → provider dan operasional → verifikasi eksternal.
+Urutan berikut: kontrol layanan dan emulator → alokasi dan provisioning → verifikasi eksternal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

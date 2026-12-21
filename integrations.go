@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-type config struct{ Service, Account, Key, Secret, Sender string }
+type config struct{ Service, Account, Key, Secret, Sender, Tenant, Subscription, Region string }
 
 func vault() (cipher.AEAD, error) {
 	k, e := base64.StdEncoding.DecodeString(os.Getenv("MASTER_KEY_BASE64"))
@@ -50,6 +50,7 @@ func request(ctx context.Context, endpoint, key, id string, payload, out any) er
 	if id != "" {
 		req.Header.Set("Idempotency-Key", id)
 	}
+	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	res, e := client.Do(req)
 	if e != nil {
@@ -65,23 +66,24 @@ func request(ctx context.Context, endpoint, key, id string, payload, out any) er
 const payments = "https://api.fintar.id/v1/transactions"
 
 type provider interface {
-	Inventory(context.Context, string) (M, error)
+	Inventory(context.Context, config) (M, error)
 }
 type ocean struct{}
 
-func (ocean) Inventory(ctx context.Context, key string) (M, error) {
+func (ocean) Inventory(ctx context.Context, c config) (M, error) {
+	key := c.Key
 	var a struct {
 		Account struct {
-			Limit  int `json:"droplet_limit"`
+			Limit  *int `json:"droplet_limit"`
 			Status string
 		}
 	}
 	var d struct{ Meta struct{ Total *int } }
 	const base = "https://api.digitalocean.com/v2/"
-	if request(ctx, base+"account", key, "", nil, &a) != nil || a.Account.Status != "active" || request(ctx, base+"droplets?per_page=1", key, "", nil, &d) != nil || d.Meta.Total == nil {
+	if request(ctx, base+"account", key, "", nil, &a) != nil || a.Account.Status != "active" || request(ctx, base+"droplets?per_page=1", key, "", nil, &d) != nil || d.Meta.Total == nil || a.Account.Limit == nil || *a.Account.Limit < 0 || *d.Meta.Total < 0 {
 		return nil, invalid
 	}
-	return M{"limit": a.Account.Limit, "used": *d.Meta.Total, "slots": max(0, a.Account.Limit-*d.Meta.Total)}, nil
+	return M{"limit": a.Account.Limit, "used": *d.Meta.Total, "slots": max(0, *a.Account.Limit-*d.Meta.Total)}, nil
 }
 func configure(r *http.Request, u user) error {
 	ctx := r.Context()
@@ -105,18 +107,19 @@ func configure(r *http.Request, u user) error {
 		if request(ctx, payments, c.Key, "", nil, &res) != nil || res == nil {
 			return invalid
 		}
-	case "DigitalOcean":
+	default:
 		if strings.TrimSpace(c.Account) == "" || len(c.Account) > 80 {
 			return invalid
 		}
-		var p provider = ocean{}
-		info, e = p.Inventory(ctx, c.Key)
+		p, ok := adapters[c.Service]
+		if !ok {
+			return invalid
+		}
+		info, e = p.Inventory(ctx, c)
 		if e != nil {
 			return e
 		}
 		c.Service += ":" + c.Account
-	default:
-		return invalid
 	}
 	tx, e := db.Begin(ctx)
 	if e != nil {
@@ -147,7 +150,7 @@ func saveConfig(ctx context.Context, tx pgx.Tx, c config, info M) error {
 	if e != nil {
 		return e
 	}
-	if strings.HasPrefix(c.Service, "DigitalOcean:") {
+	if name, _, ok := strings.Cut(c.Service, ":"); ok && adapters[name] != nil {
 		_, e = tx.Exec(ctx, `insert into provider_accounts(service,version,inventory) values($1,$2,$3) on conflict(service) do update set version=excluded.version,inventory=excluded.inventory,synced=now(),failure=null`, c.Service, version, info)
 		if e != nil {
 			return e
@@ -185,7 +188,12 @@ func syncAccount(ctx context.Context, service string) error {
 	c, e := current(ctx, service)
 	var info M
 	if e == nil {
-		info, e = ocean{}.Inventory(ctx, c.Key)
+		name, _, _ := strings.Cut(service, ":")
+		p := adapters[name]
+		if p == nil {
+			return invalid
+		}
+		info, e = p.Inventory(ctx, c)
 	}
 	if e != nil {
 		if _, err := db.Exec(ctx, "update provider_accounts set failure='Sinkronisasi gagal' where service=$1 and version=$2", service, version); err != nil {

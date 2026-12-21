@@ -95,22 +95,75 @@ func checkout(r *http.Request, u user) (any, error) {
 			return nil, e
 		}
 	}
+	var reference string
+	if e = tx.QueryRow(ctx, "select merchant_ref from orders where id=$1", input.ID).Scan(&reference); e != nil {
+		return nil, e
+	}
 	if e = tx.Commit(ctx); e != nil {
 		return nil, e
 	}
-	var out struct {
-		ID       string
-		Amount   int64
-		URL      string `json:"checkout_url"`
-		Livemode *bool
-	}
-	payload := M{"external_id": input.ID, "description": title, "customer": M{"name": input.Name, "email": u.Email}, "order_items": []M{{"name": title, "quantity": 1, "price": amount}}, "payment_methods": []string{"qris"}}
+	var out gatewayOrder
+	payload := M{"merchant_ref": reference, "external_id": input.ID, "description": title, "customer": M{"name": input.Name, "email": u.Email}, "order_items": []M{{"name": title, "quantity": 1, "price": amount}}, "payment_methods": []string{"qris"}}
 	e = request(ctx, payments, conf.Key, input.ID, payload, &out)
-	if e != nil || out.ID == "" || out.Livemode == nil || *out.Livemode || out.Amount != amount || !strings.HasPrefix(out.URL, "https://api.fintar.id/p/") {
+	if e != nil || !out.matches(input.ID, reference, amount) {
 		return nil, invalid
 	}
-	_, e = db.Exec(ctx, "update orders set payment_id=$1,checkout=$2 where id=$3", out.ID, out.URL, input.ID)
-	return M{"url": out.URL}, e
+	if e = bind(ctx, input.ID, out); e != nil {
+		return nil, e
+	}
+	return M{"url": out.URL}, nil
+}
+
+type gatewayOrder struct {
+	ID, External_id, Merchant_ref, Currency string
+	Amount                                  int64
+	Livemode                                *bool
+	URL                                     string `json:"checkout_url"`
+}
+
+func (o gatewayOrder) matches(id, ref string, amount int64) bool {
+	return o.ID != "" && o.External_id == id && o.Merchant_ref == ref && o.Currency == "IDR" && o.Livemode != nil && !*o.Livemode && o.Amount == amount && strings.HasPrefix(o.URL, "https://api.fintar.id/p/")
+}
+func bind(ctx context.Context, id string, o gatewayOrder) error {
+	tag, e := db.Exec(ctx, "update orders set payment_id=$1,checkout=$2,check_after=now() where id=$3 and status='pending' and payment_id is null and not live", o.ID, o.URL, id)
+	if e != nil {
+		return e
+	}
+	if tag.RowsAffected() != 1 {
+		return invalid
+	}
+	return nil
+}
+
+// A lost response must not lead to a second create request.
+func recoverMapping(ctx context.Context) error {
+	var id, ref string
+	var amount int64
+	e := db.QueryRow(ctx, `update orders set check_after=now()+interval '2 minutes'
+ where id=(select id from orders where status='pending' and not live and payment_id is null and merchant_ref is not null and check_after<=now()
+ order by check_after limit 1 for update skip locked) returning id,merchant_ref,amount`).Scan(&id, &ref, &amount)
+	if e == pgx.ErrNoRows {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	c, e := current(ctx, "Fintar")
+	if e != nil {
+		return e
+	}
+	var list struct {
+		Data     []gatewayOrder
+		Has_more bool
+	}
+	q := url.Values{"external_id": {id}, "merchant_ref": {ref}}
+	if e = request(ctx, payments+"?"+q.Encode(), c.Key, "", nil, &list); e != nil {
+		return e
+	}
+	if list.Has_more || len(list.Data) != 1 || !list.Data[0].matches(id, ref, amount) {
+		return invalid
+	}
+	return bind(ctx, id, list.Data[0])
 }
 func verified(raw []byte, header, secret string, now int64) bool {
 	var stamp string
@@ -251,7 +304,10 @@ func worker(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			failed := recoverAttempt(ctx) != nil
+			failed := recoverMapping(ctx) != nil
+			if recoverAttempt(ctx) != nil {
+				failed = true
+			}
 			if reconcile(ctx) != nil {
 				failed = true
 			}

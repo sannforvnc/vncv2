@@ -255,10 +255,26 @@ export function Admin({
           <select
             name="service"
             value={service}
-            onChange={(e) => F(e.target.value)}
+            onChange={(e) => {
+              e.target.form
+                ?.querySelectorAll("input")
+                .forEach((input) => (input.value = ""));
+              F(e.target.value);
+            }}
           >
             <option>Fintar</option>
-            <option>DigitalOcean</option>
+            {[
+              "DigitalOcean",
+              "Civo",
+              "Linode",
+              "Vultr",
+              "UpCloud",
+              "AWS",
+              "Alibaba Cloud",
+              "Microsoft Azure",
+            ].map((p) => (
+              <option key={p}>{p}</option>
+            ))}
             <option>SMTP2GO</option>
           </select>
           {service === "SMTP2GO" ? (
@@ -266,7 +282,7 @@ export function Admin({
               Alamat pengirim terverifikasi
               <input type="email" name="sender" required />
             </label>
-          ) : service === "DigitalOcean" ? (
+          ) : service !== "Fintar" ? (
             <input name="account" placeholder="Nama akun" required />
           ) : (
             <input
@@ -276,11 +292,55 @@ export function Admin({
               placeholder="Webhook secret"
             />
           )}
+          {["AWS", "Alibaba Cloud", "Microsoft Azure"].includes(service) && (
+            <>
+              {service === "Microsoft Azure" ? (
+                <>
+                  <label>
+                    Tenant ID
+                    <input required name="tenant" />
+                  </label>
+                  <label>
+                    Subscription ID
+                    <input required name="subscription" />
+                  </label>
+                </>
+              ) : (
+                <label>
+                  Region
+                  <input
+                    name="region"
+                    required
+                    placeholder={
+                      service === "AWS" ? "us-east-1" : "ap-southeast-1"
+                    }
+                  />
+                </label>
+              )}
+              <input
+                name="secret"
+                type="password"
+                required
+                autoComplete="off"
+                placeholder={
+                  service === "Microsoft Azure"
+                    ? "Client secret"
+                    : "Secret access key"
+                }
+              />
+            </>
+          )}
           <input
             type="password"
             required
             name="key"
-            placeholder="API key"
+            placeholder={
+              service === "Microsoft Azure"
+                ? "Client ID"
+                : ["AWS", "Alibaba Cloud"].includes(service)
+                  ? "Access key ID"
+                  : "API key"
+            }
             autoComplete="off"
           />
           <p>
@@ -288,7 +348,7 @@ export function Admin({
               ? "Kirim pesan uji ke email Anda. Konfigurasi aktif setelah API menerima pesan."
               : service === "Fintar"
                 ? "Hanya kunci test. Tanda tangan webhook diperiksa saat pembayaran diterima."
-                : "Periksa kuota dan jumlah droplet."}
+                : "Uji akses baca inventaris sesuai kemampuan provider."}
           </p>
           <button disabled={busy} className="primary">
             {service === "SMTP2GO"
@@ -299,7 +359,10 @@ export function Admin({
       )}
       {tab !== "products" &&
         data.map((row, i) => (
-          <div key={row.service || row.id || i} className="panel break-all">
+          <div
+            key={row.service ? row.service + ":" + row.version : row.id || i}
+            className="panel break-all"
+          >
             {tab === "monitor" ? (
               <>
                 <button
@@ -366,16 +429,40 @@ export function Admin({
               </>
             ) : tab === "accounts" ? (
               <>
-                <b>{row.service}</b>
+                <b>
+                  {row.service} {row.inventory.region}
+                </b>
                 <p>
                   {row.enabled ? "Aktif" : "Dijeda"} ·{" "}
                   {row.failure || "Sinkronisasi terakhir"} ·{" "}
                   {new Date(row.synced).toLocaleString("id-ID")}
                 </p>
-                <p>
-                  {row.inventory.used} / {row.inventory.limit} droplet ·{" "}
-                  {row.inventory.slots} slot kuota (bukan kapasitas jual)
-                </p>
+                {row.inventory.used != null && (
+                  <p>{row.inventory.used} instance terdeteksi</p>
+                )}
+                {row.inventory.limit != null && (
+                  <p>
+                    Kuota {row.inventory.limit} · {row.inventory.slots} slot
+                    tersisa
+                  </p>
+                )}
+                {Object.entries(row.inventory.remaining ?? {}).map(([k, v]) => (
+                  <p key={k}>
+                    Sisa {k}: {String(v)}
+                  </p>
+                ))}
+                {["credits", "cores", "memory", "storage"].map(
+                  (k) =>
+                    row.inventory[k] != null && (
+                      <p key={k}>
+                        {k === "credits" ? "Kredit" : "Batas " + k}:{" "}
+                        {row.inventory[k]}
+                      </p>
+                    ),
+                )}
+                <small>
+                  Snapshot API · kapasitas penjualan belum diverifikasi
+                </small>
                 {superadmin && (
                   <>
                     <form

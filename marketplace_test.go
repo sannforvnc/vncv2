@@ -39,6 +39,38 @@ func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 	switch r.URL.Host + r.URL.Path {
 	case "mock.test/auth/v1/user":
 		body = fmt.Sprintf(`{"id":%q,"email":"a@example.test","email_confirmed_at":"2026-01-01"}`, strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	case "login.microsoftonline.com/" + owner + "/oauth2/v2.0/token":
+		if r.FormValue("grant_type") != "client_credentials" {
+			return nil, invalid
+		}
+		body = `{"access_token":"synthetic-azure"}`
+	case "management.azure.com/subscriptions/" + buyer + "/providers/Microsoft.Compute/virtualMachines":
+		if r.Header.Get("Authorization") != "Bearer synthetic-azure" {
+			return nil, invalid
+		}
+		body = `{"value":[{},{}]}`
+	case "ecs.ap-southeast-1.aliyuncs.com/":
+		if r.URL.Query().Get("Action") != "DescribeInstances" || r.URL.Query().Get("Signature") == "" {
+			return nil, invalid
+		}
+		body = `{"TotalCount":13}`
+	case "ec2.us-east-1.amazonaws.com/":
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256") || r.FormValue("Action") != "DescribeInstances" {
+			return nil, invalid
+		}
+		body = `<DescribeInstancesResponse><reservationSet><item><instancesSet><item><instanceState><name>running</name></instanceState></item><item><instanceState><name>terminated</name></instanceState></item></instancesSet></item></reservationSet>`
+		if r.FormValue("NextToken") == "" {
+			body += "<nextToken>page2</nextToken>"
+		}
+		body += "</DescribeInstancesResponse>"
+	case "api.civo.com/v2/quota":
+		body = `{"instance_count_limit":8,"instance_count_usage":3,"cpu_core_limit":12,"cpu_core_usage":7,"default_user_email_address":"redact@example.test"}`
+	case "api.linode.com/v4/linode/instances":
+		body = `{"results":11}`
+	case "api.vultr.com/v2/instances":
+		body = `{"meta":{"total":9}}`
+	case "api.upcloud.com/1.3/account":
+		body = `{"account":{"credits":20.5,"resource_limits":{"cores":8}}}`
 	case "api.digitalocean.com/v2/account":
 		body = `{"account":{"droplet_limit":10,"status":"active"}}`
 	case "api.digitalocean.com/v2/droplets":
@@ -57,15 +89,28 @@ func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 	case "api.fintar.id/v1/transactions":
 		body = "{}"
 		if r.Method == "POST" {
-			if strings.HasPrefix(r.Header.Get("Idempotency-Key"), "40000000") {
-				body = `{"id":"payreq_concurrent","livemode":false,"amount":21600,"checkout_url":"https://api.fintar.id/p/mock"}`
-				break
+			var in struct {
+				Merchant_ref, External_id string
+				Order_items               []struct{ Price int }
 			}
-			if strings.HasSuffix(r.Header.Get("Idempotency-Key"), "003") {
-				body = `{"id":"payreq_top","livemode":false,"amount":50000,"checkout_url":"https://api.fintar.id/p/mock"}`
-				break
+			if json.NewDecoder(r.Body).Decode(&in) != nil || in.Merchant_ref == "" || len(in.Order_items) != 1 {
+				return nil, invalid
 			}
-			body = `{"id":"payreq_mock","livemode":false,"amount":21600,"checkout_url":"https://api.fintar.id/p/mock"}`
+			id := "payreq_mock"
+			if strings.HasPrefix(in.External_id, "40000000") {
+				id = "payreq_concurrent"
+			}
+			if strings.HasSuffix(in.External_id, "003") {
+				id = "payreq_top"
+			}
+			if strings.HasSuffix(in.External_id, "099") {
+				return nil, invalid
+			}
+			data, _ := json.Marshal(M{"id": id, "external_id": in.External_id, "merchant_ref": in.Merchant_ref, "amount": in.Order_items[0].Price, "currency": "IDR", "livemode": false, "checkout_url": "https://api.fintar.id/p/mock"})
+			body = string(data)
+		} else if q := r.URL.Query(); q.Get("external_id") != "" {
+			data, _ := json.Marshal(M{"data": []M{{"id": "payreq_recovered", "external_id": q.Get("external_id"), "merchant_ref": q.Get("merchant_ref"), "amount": 12345, "currency": "IDR", "livemode": false, "checkout_url": "https://api.fintar.id/p/recovered"}}})
+			body = string(data)
 		}
 	default:
 		return nil, invalid
@@ -289,6 +334,35 @@ func TestMarketplace(t *testing.T) {
 	}
 	if e = db.QueryRow(ctx, "select count(*)=1 from email_queue where state='uncertain'").Scan(&ok); e != nil || !ok {
 		t.Fatal("ambiguous delivery", e)
+	}
+	lost := "30000000-0000-4000-8000-000000000099"
+	call(buyer, "checkout", M{"id": lost, "name": "Test", "topup": 12345}, 422)
+	exec("update orders set check_after=now() where status='pending'")
+	if e = recoverMapping(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if !strings.Contains(call(buyer, "orders", nil, 200), "/p/recovered") {
+		t.Fatal("missing payment mapping")
+	}
+	for _, name := range []string{"Civo", "Linode", "Vultr", "UpCloud"} {
+		call(owner, "admin/settings", M{"service": name, "account": "test", "key": "fixture-only"}, 200)
+		call(owner, "admin/sync", M{"service": name + ":test"}, 200)
+	}
+	for name, region := range map[string]string{"AWS": "us-east-1", "Alibaba Cloud": "ap-southeast-1", "Microsoft Azure": ""} {
+		call(owner, "admin/settings", M{"service": name, "account": "sample", "region": region, "key": owner, "secret": "test-only", "tenant": owner, "subscription": buyer}, 200)
+		var count int
+		if e = db.QueryRow(ctx, "select (inventory->>'used')::int from provider_accounts where service=$1", name+":sample").Scan(&count); e != nil || count != map[string]int{"AWS": 2, "Microsoft Azure": 2, "Alibaba Cloud": 13}[name] {
+			t.Fatal(name, count, e)
+		}
+	}
+	accounts := call(owner, "admin/accounts", nil, 200)
+	for _, expected := range []string{`"cpu":5`, `"used":11`, `"used":9`, `"credits":20.5`} {
+		if !strings.Contains(accounts, expected) {
+			t.Fatal("inventory missing", expected)
+		}
+	}
+	if strings.Contains(accounts, "redact@") || strings.Contains(accounts, "fixture-only") {
+		t.Fatal("inventory disclosure")
 	}
 	if os.Getenv("ZETA_BROWSER") == "1" {
 		browserFlow(t, buyer)

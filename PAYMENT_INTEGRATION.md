@@ -4,6 +4,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:2e8bf7ddc3205824efd77609c6bd7c253517cc81ff67f31b1cb08a1e7bac7a51 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fb66a9341cd4bb162d44ffe497d59a6c8c1e6d5b7d820eaebabb298304e0b142 -->
+
 # Pembayaran dan saldo uji
 
 Hanya kunci ft_test_ diterima. Superadmin menyimpan kunci dan rahasia webhook di Integrasi. Pemeriksaan daftar transaksi bukan verifikasi webhook. Daftarkan HTTPS /api/webhook pada lingkungan uji. Referensi: [transaksi](https://fintar.id/docs/api/transactions/create), [webhook](https://fintar.id/docs/api/webhook).
@@ -12,6 +16,8 @@ Server menghitung diskon level lalu kupon dengan pembulatan diskon ke bawah dala
 
 Top-up uji Rp10.000–10.000.000. Pembayaran menghasilkan satu invoice cetak. Saldo dapat memperpanjang simulasi aktif dengan harga paket terkini setelah diskon level. Refund internal pembelian tanpa renewal mencabut simulasi dan mengkredit wallet uji sekali; tidak mengembalikan dana melalui gateway. Kontribusi analitik adalah pendapatan dibayar dikurangi modal pesanan dibayar dan biaya gateway tercatat. Ini bukan laba bersih.
 
-Worker mengambil satu pesanan pending dengan payment_id setiap 15 detik setelah jendela dua menit, lalu membandingkan [respons Fintar](https://fintar.id/docs/api/transactions/retrieve) dengan snapshot. Tidak ada lookup bila ID gateway hilang. Belum ada settlement riil, refund ke sumber dana, atau validasi merchant sandbox resmi. Jangan rotasi secret saat masih ada pesanan pending.
+Worker mengambil satu pesanan pending dengan payment_id setiap 15 detik setelah jendela dua menit, lalu membandingkan [respons Fintar](https://fintar.id/docs/api/transactions/retrieve) dengan snapshot. Jika ID gateway hilang, worker mencari kecocokan unik dengan external_id dan merchant_ref dari server melalui [daftar transaksi](https://fintar.id/docs/api/transactions/list). Order lama tanpa referensi tidak dicari. Belum ada settlement riil, refund ke sumber dana, atau validasi merchant sandbox resmi. Jangan rotasi secret saat masih ada pesanan pending.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
