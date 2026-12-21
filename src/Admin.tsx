@@ -6,6 +6,7 @@ const tabs = {
   commissions: "Komisi",
   pricing: "Harga massal",
   monitor: "Kesehatan",
+  domains: "Domain",
   email: "Antrean email",
   accounts: "Provider",
   analytics: "Analitik sandbox",
@@ -401,6 +402,11 @@ export function Admin({
           </button>
         </form>
       )}
+      {tab === "domains" && (
+        <button className="outline" disabled={busy} onClick={() => load()}>
+          Perbarui status · cache 60 detik
+        </button>
+      )}
       {tab !== "products" &&
         data.map((row, i) => (
           <div
@@ -439,6 +445,25 @@ export function Admin({
                 {row.scope} · {row.rate}% · {row.hold_days} hari · minimum{" "}
                 {rp(row.minimum)}
               </p>
+            ) : tab === "domains" ? (
+              <>
+                <b>
+                  {row.Host} · {row.Service}
+                </b>
+                <p>
+                  DNS: {row.DNS} · HTTPS: {row.HTTPS} · /api/health:{" "}
+                  {row.Health}
+                </p>
+                <p>
+                  Sertifikat berakhir:{" "}
+                  {row.Expires
+                    ? new Date(row.Expires).toLocaleString("id-ID")
+                    : "Belum diketahui"}
+                </p>
+                <small>
+                  Diperiksa: {new Date(row.Checked).toLocaleString("id-ID")}
+                </small>
+              </>
             ) : tab === "monitor" ? (
               <>
                 <button

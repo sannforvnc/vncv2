@@ -36,6 +36,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:99e0e8be2acbd69e2fe6464598e042e267d9ec47261b9fcb328aadbe019387e1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cad9cd6aca9101035b9c00883c1046fa9866bcc813cb26ffd49fa2bfd1439821 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -88,6 +92,10 @@ B14 (P2, marketplace_test.go): checkout kedua memakai versi sebelum stok dipulih
 011: API persetujuan, perubahan durasi, kekurangan saldo, delapan worker bersamaan dengan satu debit PASSED. Regresi browser 390×844 -race dan restore lokal PASSED. Interaksi tombol otomatis belum diuji.
 
 Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 setelah validasi bearer di /auth/v1/user bila ada faktor terverifikasi. Mock AAL1/2 dan tantangan browser desktop/390×844 PASSED. Pendaftaran QR, pemulihan, rotasi dan faktor pada proyek asli belum diverifikasi.
+
+Domain publik FAILED: ZETA_CHECK_DOMAINS=1 go test -v -run TestPublicRoutes . pada 21 Des 2026 dari sandbox: DNS gagal untuk zetacloud, login, console, api-zetav1. vnc gagal HTTPS. admin TLS terverifikasi tetapi /api/health gagal. Tidak ada perubahan DNS. Admin → Domain, larangan akses pelanggan, uji sertifikat lokal dan regresi 390×844 PASSED.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

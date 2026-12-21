@@ -246,6 +246,7 @@ func TestMarketplace(t *testing.T) {
 	}
 	pulse(ctx, "provider", true)
 	call(owner, "admin/monitor", nil, 200)
+	call(buyer, "admin/domains", nil, 403)
 	call(owner, "admin/sync", M{"service": "DigitalOcean:a"}, 200)
 	call(owner, "admin/accounts", M{"service": "DigitalOcean:a", "enabled": false, "priority": 7}, 200)
 	call(owner, "admin/sync", M{"service": "DigitalOcean:a"}, 422)

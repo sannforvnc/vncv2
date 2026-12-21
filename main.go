@@ -196,6 +196,8 @@ func private(r *http.Request, u user) (any, error) {
 	case "POST /api/apply":
 		_, e := db.Exec(ctx, "update profiles set applied=true where id=$1", u.ID)
 		return nil, e
+	case "GET /api/admin/domains":
+		return domains(ctx)
 	case "GET /api/admin/monitor":
 		return monitor(ctx)
 	case "GET /api/admin/products":
