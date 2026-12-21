@@ -8,6 +8,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:3dcd470ee7ad900ef4e633b1704b13de6e0d86da7bb979e356d5e728996c38bc -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7865de73d4883031d378a125a625cc9135e85dfb7e5f055bf2987fba124dc1a4 -->
+
 # Kontrol dan batas pengujian
 
 Backend menghubungi Supabase Auth untuk setiap permintaan privat dan memeriksa email terkonfirmasi. Peran berasal dari profiles. RLS menolak akses langsung klien; backend sebagai pemilik skema wajib memfilter pemilik. Otorisasi menggunakan bearer, tanpa cookie sesi bersama. Hanya gunakan origin tepercaya dengan HTTPS. Caddy menolak framing dan MIME sniffing.
@@ -19,6 +23,10 @@ Bukti fungsional: pengujian memastikan pemisahan tiket, izin admin, validasi tan
 Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 setelah validasi bearer di /auth/v1/user bila ada faktor terverifikasi. Mock AAL1/2 dan tantangan browser desktop/390×844 PASSED. Pendaftaran QR, pemulihan, rotasi dan faktor pada proyek asli belum diverifikasi.
 
 Konsol mensyaratkan HTTPS melalui proxy tepercaya, asal sama, tiket sekali pakai dan kunci host SSH tersemat. Target IPv4 port 22 berasal dari vps_instances, bukan parameter pengguna. Hanya langganan VPS aktif yang dibayar dalam mode live dan berstatus running memenuhi syarat. Pemeriksaan ulang setiap lima detik, batas 15 menit. Password dipakai untuk autentikasi sesi saja. Sebelum rilis, validasi rantai penerbitan host key, isolasi jaringan keluar, pencabutan sesi Supabase dan pembatasan sesi. Jangan mengaktifkan pemetaan dari data tidak terverifikasi.
+
+Pustaka 015 dibatasi ke superadmin. Arsip diproses tanpa ekstraksi ke host, dengan batas format, ukuran, rasio, path dan jumlah berkas. Scanner dan startup tidak membuktikan game aman. Gunakan host Docker terpisah, penyimpanan privat, resolver tepercaya dan firewall keluar independen. Hanya daftarkan layanan game khusus yang dikuasai atau diotorisasi; jangan izinkan proxy, CDN bersama atau domain internal. Broker memeriksa nama dan IP tetapi tidak memeriksa isi TLS. Pengujian AppArmor, kuota volume dan konektivitas publik masih wajib.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

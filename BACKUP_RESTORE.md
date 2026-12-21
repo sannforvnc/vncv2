@@ -4,6 +4,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:7cacdbc8986b10ce4248274f7d66c516ae5bcb3ff2a8bdef0a1a82ba63ff9a38 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:35db1105e87530883383586d5cdc8ba622e49523af8771cb61b4e2563b775bb6 -->
+
 # Pemulihan
 
 - Siapkan PGPASSFILE dan BACKUP_KEY_FILE privat, terpisah dari master key. Simpan backup di volume terlindungi. Jalankan scripts/backup.sh /protected/unique.dump.gpg. Nama harus baru. Dump format custom hanya mencakup skema zeta dan tidak menyertakan owner atau ACL.
@@ -13,5 +17,9 @@
 - Bukti lokal hanya memulihkan katalog simulasi dan struktur. Drill pemulihan proyek Supabase berisi identitas, order dan kredensial riil masih dibutuhkan.
 
 Unit zetacloud-backup.timer menjalankan backup.sh harian, juga sebelum migrasi skema yang sudah ada. /var/backups/zetacloud menyimpan dump skema dan arsip runtime.env terenkripsi; cek daftar isi setelah dekripsi dan retensi lokal 30 hari. Replikasi keluar host dan simpan /etc/zetacloud/backup.key terpisah. Restore dump aplikasi saja: dari paket, sudo RESTORE_CONFIG=/root/target.env bash restore.sh /path/to/file.dump.gpg ke skema baru dengan identitas Auth yang cocok. Konfirmasi RESTORE. Dekripsi arsip konfigurasi hanya di direktori privat terpisah dan tinjau sebelum memulihkan; jangan menimpa file aktif. Untuk pemulihan proyek hosted gunakan backup resmi atau PITR sesuai paket melalui dashboard Supabase. Pulihkan Storage dan RMS secara terpisah. Validasi transaksi, saldo dan akses sebelum cutover.
+
+Untuk 015, hentikan penulisan dan sesi, salin bucket privat j2me dan snapshot volume zeta-rms-<order>-<versi> secara terenkripsi dengan waktu snapshot skema yang sama. Pulihkan ke target terisolasi, cocokkan ukuran dan SHA-256 dengan j2me_game_files dan uji save/load per pemilik sebelum memulai sesi. scripts/backup.sh hanya mencakup metadata PostgreSQL; pemulihan objek dan RMS belum teruji.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->

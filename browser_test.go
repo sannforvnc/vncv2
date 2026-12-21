@@ -78,6 +78,11 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 		wait("Rp19.000")
 		if touch {
 			click("Buka emulator")
+			wait("Game Library")
+			wait("Probe · 1.0.0")
+			if !strings.Contains(run("eval", "document.querySelectorAll('input[type=file]').length"), "0") {
+				t.Fatal("customer upload field")
+			}
 			wait("Hubungkan ulang")
 			click("Hubungkan ulang")
 			wait("Terhubung")
@@ -141,6 +146,8 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	} else {
 		click("Admin Control Center")
 		wait("Tambah produk")
+		click("J2ME · Game Library")
+		wait("Unggah game atau versi baru")
 		click("Provider")
 		wait("DigitalOcean:a")
 		click("Alokasi")

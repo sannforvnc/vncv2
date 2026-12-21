@@ -1,7 +1,9 @@
+import Library from "./Library";
 import Pricing from "./Pricing";
 import { useEffect, useState } from "react";
 import { api, categories, rp, type Product } from "./main";
 const tabs = {
+  library: "J2ME · Game Library",
   rates: "Aturan referral",
   commissions: "Komisi",
   pricing: "Harga massal",
@@ -80,7 +82,9 @@ export function Admin({
       <h2>Admin Control Center</h2>
       <div className="flex flex-wrap gap-2">
         {Object.entries(tabs)
-          .filter(([key]) => superadmin || key !== "email")
+          .filter(
+            ([key]) => superadmin || (key !== "email" && key !== "library"),
+          )
           .map(([key, label]) => (
             <button
               key={key}
@@ -445,7 +449,15 @@ export function Admin({
           Perbarui status · cache 60 detik
         </button>
       )}
-      {tab !== "products" &&
+      {tab === "library" && (
+        <Library
+          data={data}
+          busy={busy}
+          save={(payload) => load("library", payload)}
+        />
+      )}
+      {tab !== "library" &&
+        tab !== "products" &&
         data.map((row, i) => (
           <div
             key={row.service ? row.service + ":" + row.version : row.id || i}

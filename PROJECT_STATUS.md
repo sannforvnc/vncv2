@@ -64,6 +64,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:626aacd04cddeef8af6a9438544b970b8672d9b34320597115959f6bea14b78f -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:908090426730e1fd7bea6e1a5589b92256948226277697090512ee2dfd388845 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -79,7 +83,7 @@
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; reservasi internal teruji, provisioning belum ada |
 | Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
 | VPS, SSH, WebSocket | IN_PROGRESS | Konsol teruji di fixture SSH lokal. Belum ada provisioning, manajemen daya, penerbitan kredensial dan verifikasi host dari provider |
-| JAR/JAD, Docker FreeJ2ME, RMS, noVNC | IN_PROGRESS | Unggah JAR, JAD metadata, volume RMS, tiket WebSocket, noVNC, tombol virtual. Probe terisolasi PASSED; sesi dengan cgroup BLOCKED, backup RMS dan perangkat fisik belum diuji |
+| JAR/JAD, Docker FreeJ2ME, RMS, noVNC | IN_PROGRESS | Unggah khusus superadmin, JAD metadata, volume RMS, tiket WebSocket, noVNC, tombol virtual. Probe terisolasi PASSED; sesi dengan cgroup BLOCKED, backup RMS dan perangkat fisik belum diuji |
 | Hosting dan lisensi | NOT_STARTED | Deployment, situs, database, TLS, batas, suspend, backup, reseller resmi |
 | Dashboard pelanggan, riwayat, tiket, notifikasi | IN_PROGRESS | Tiket, notifikasi, saldo dan invoice Chromium mock PASSED; layanan nyata belum ada |
 | Admin, produk, user, pengaturan integrasi | IN_PROGRESS | Monitoring, analitik, keamanan, domain, rotasi belum lengkap |
@@ -142,6 +146,15 @@ B17 (P2 console_test.go): fixture gagal kompilasi karena metode metadata salah, 
 GitHub 2723904: branch pengembangan terkonfirmasi, security dan release candidate PASSED. B21 (P1 .github/workflows/installer.yml): Ubuntu 22.04 tidak menemukan paket PostgreSQL 16 (exit 100). Tambahkan scripts/pg-repo.sh dengan verifikasi fingerprint, dukung pemasangan client yang cocok di install.sh. ShellCheck/actionlint PASSED, verifikasi ulang target di GitHub Actions diperlukan.
 
 GitHub 48e889e: CI, security dan paket PASSED. B21 PASSED tahap dependensi Ubuntu 22.04. Uji instalasi 24.04 PASSED. B22 (P1 scripts/backup.sh, scripts/restore.sh): versi mayor pg_dump bawaan runner 22.04 lebih baru, dump memuat transaction_timeout yang tidak didukung server 16. scripts/pg-client.sh memilih client sesuai server dan menolak versi berbeda. Uji lokal restore 29 produk PASSED. Tes regresi scripts/test-host.sh wajib lulus pada kedua versi. Gunakan hasil workflow installer pada SHA terbaru sebagai bukti akhir untuk runner, bukan bukti reboot VPS.
+
+## 015 · Game Library dan jaringan J2ME — IN_PROGRESS
+
+- library.go, game_store.go, migrations/015.sql, cmd/jarcheck dan src/Library.tsx: versi, karantina, approval dan pencabutan terintegrasi. Unggah hanya superadmin. B23 (P1 emulator.go): probe mencoba menulis /rms read-only; tambah tmpfs terbatas. Verifikasi cgroup lokal BLOCKED (pids.max); cek job ci pada SHA terkait untuk hasil runner.
+- emulator/net, scripts/build-emulator.sh, egress.go, emulator.go dan src/Player.tsx: HTTP/HTTPS/TCP lewat broker, izin per versi, diagnostik koneksi, tata letak per game. B24 (P1 Connector.java upstream): implementasi jaringan belum tersedia. Adapter Online.java diuji lewat Probe.java. PASSED hanya untuk tiga listener lokal milik pengujian dengan pemetaan DNS tiruan dan CA pengujian.
+- PASSED lokal: build, lint, vet, ShellCheck, actionlint, npm audit dan govulncheck; migrasi PostgreSQL 18.7 dan restore skema (29 produk). ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 ZETA_BROWSER=1 GOFLAGS=-race scripts/test-session.sh: parser Docker, JAR/JAD/ZIP, karantina, larangan unggah, persetujuan, publish, noVNC Chromium 390×844, pencabutan sesi dan penolakan mulai ulang. Storage, identitas, AV dan pemeriksaan startup ditiru pada probe ini. egress_test.go menguji izin dan batas aliran.
+- BLOCKED: internet publik ke endpoint milik sendiri, Supabase Storage privat, clamd aktual, Android/iOS fisik. NOT_STARTED: kuota disk RMS per tenant dan pemulihan otomatis objek, AppArmor terverifikasi, metrik resource per instance, delegasi izin admin granular. Uji sesi penuh dengan cgroup di CI lalu uji pada host privat sebelum menerima arsip eksternal. Belum siap rilis.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

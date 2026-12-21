@@ -36,6 +36,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:7b7f4ad3108f7baea036f5efef6ed61649d04043482bf6d25a49705cff71f148 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e3ea70304b67b0361dfcbcf7ea17d9b046a21b0ca1447f5b23520ce7672c24fd -->
+
 # Skema PostgreSQL
 
 Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memakai satu transaksi, advisory lock, dan zeta.schema_versions berisi SHA-256. Versi terdahulu tidak boleh diedit. Tiap migrasi harus bernama tiga digit dengan baris begin; dan commit; sendiri. Jangan jalankan SQL individual setelah memakai runner.
@@ -56,10 +60,13 @@ Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memak
 | 012 | provider_accounts limits, resource_reservations, allocation_pool (PostgreSQL 15+). |
 | 013 | cost_reviews dan profit_report, laba per transaksi yang ditinjau. |
 | 014 | vps_instances, console_tickets, console_targets (akses SSH hanya untuk pemetaan aktif). |
+| 015 | Hentikan sesi lama. games lama dipertahankan tanpa publikasi. j2me_games, j2me_game_versions, j2me_game_files (referensi objek), j2me_game_scans, j2me_game_approvals, j2me_game_templates, j2me_emulator_instances (sebelumnya emulator_sessions), j2me_instance_games, j2me_network_profiles dan j2me_network_events memakai RLS. Akses backend lewat j2me_allowed dan view kompatibilitas emulator_sessions. |
 
 Skema lama tanpa schema_versions: simpan backup. Cocokkan skema dan riwayat SQL di salinan, jalankan hanya file yang belum diterapkan memakai psql -X -v ON_ERROR_STOP=1 -f migrations/NNN.sql. Runner tidak mengadopsi skema lama otomatis. Jangan mengulang 002.
 
 Kunci unik: satu invoice dan subscription per order, satu peristiwa per ID gateway, satu mutasi per jenis per order. RLS tanpa kebijakan akses klien langsung. Pemilik skema menjalankan backend dan bertanggung jawab atas penyaringan owner_id.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

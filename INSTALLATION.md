@@ -16,6 +16,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:e4ea53ce24943a9ffaaeb45274bf4c18625183e25f1d45742596b4e73c5bc472 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:886f60393019999ad40004e334de7ad35287d858c7c35678e8228b10e1358caf -->
+
 # Instalasi sandbox dari checkout
 
 Prasyarat: pengguna non-root terpisah, Go 1.26.12, Node 24 dengan npm, PostgreSQL CLI kompatibel, Bash, flock, GnuPG, dan Caddy untuk uji proxy. Siapkan variabel di ENVIRONMENT_VARIABLES.md melalui secret manager. Gunakan database Supabase baru dan kredensial khusus. Jangan pakai data produksi.
@@ -37,7 +41,7 @@ Pengujian lokal Ubuntu dengan akses sudo postgres dan autentikasi peer: scripts/
 
 Gunakan host pengujian khusus dengan Docker Linux, cgroup v2 dan kapasitas disk terbatas. Akses daemon setara hak administratif; jangan bagikan dengan beban kerja lain. scripts/build-emulator.sh membangun image builder dan runtime dari FreeJ2ME eb4ac87e9a0b212ba701691eb67ee4892b2b1173 (sumber dan lisensi upstream di https://github.com/hex007/freej2me). Jaringan host dipakai saat build saja. Uji scripts/test-session.sh sebelum membuat ZETA_EMULATOR_ENABLED=1. Startup memeriksa pids=96, memori 384 MiB dan 0,5 CPU. Mode dinonaktifkan jika probe gagal. Jangan menerima JAR pihak luar di sandbox ini.
 
-Untuk fixture tampilan saja: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-session.sh dengan Preview aktif. Ini mengompilasi Probe.java dan memeriksa perubahan piksel via RFB. Tidak memvalidasi startup berkuota. Volume RMS Docker tidak dicakup oleh pg_dump.
+Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-session.sh dengan Preview aktif. Ini mengompilasi Probe.java dan memeriksa perubahan piksel via RFB. Tidak memvalidasi startup berkuota. Volume RMS Docker tidak dicakup oleh pg_dump.
 
 ## Paket systemd — kandidat staging, belum tersertifikasi
 
@@ -47,6 +51,14 @@ Untuk fixture tampilan saja: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-sessio
 4. Untuk uji domain terkontrol, setelah DNS benar dan firewall SSH diamankan, gunakan `sudo ZETA_MODE=public bash install.sh` di host khusus. Hanya untuk staging yang diizinkan. Membuka aturan TCP 80/443 UFW, tidak mengaktifkan firewall yang sebelumnya nonaktif. Caddy mengelola TLS. Konfigurasi Caddy berbeda harus diselesaikan operator. Kegagalan HTTPS bukan sukses; periksa journalctl -u caddy dan jalankan ulang setelah DNS/sertifikat siap.
 5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi.
 6. Belum tersedia unduhan rilis resmi. Jangan gunakan curl | sudo bash. Docker tidak diberikan kepada proses systemd, emulator nonaktif.
+
+### Library 015 (hanya host uji khusus)
+
+Hentikan sesi sebelum migrasi. Bangun ulang kedua image dari checkout memakai scripts/build-emulator.sh. Siapkan bucket Supabase Storage privat j2me, tanpa akses anon atau pelanggan. Sediakan J2ME_STORAGE_KEY hanya di proses API dari secret store, J2ME_CLAMD_SOCKET ke socket Unix clamd dengan signature terkini dan pemindaian arsip, J2ME_EGRESS_ALLOW berupa daftar nama DNS:port huruf kecil dipisah spasi, hanya layanan game yang diizinkan. Kosong berarti offline. Jangan tambahkan ini ke konfigurasi installer systemd staging. Uji cgroup dan pembatasan host dahulu.
+
+Superadmin → Game Library: unggah paket legal, isi profil dengan subset tujuan tersebut, periksa hasil, tinjau dengan catatan, lalu publikasikan. Pakai Nonaktifkan segera untuk mencabut versi. Startup Java dan RFB saja tidak membuktikan kompatibilitas game. Uji tujuan milik sendiri, penyimpanan privat dan isolasi pada host khusus sebelum penggunaan lain.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

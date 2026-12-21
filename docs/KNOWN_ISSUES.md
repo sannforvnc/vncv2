@@ -1,5 +1,9 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9e9b8ec664ee935eda78e2e9fb42b94c0414055dc69b0cafbd47ea459e70b3be -->
+
 # Gerbang terbuka
 
 Lihat [tracker dan regresi](../PROJECT_STATUS.md) untuk B01–B17 dan cakupan sandbox. Jangan menerima transaksi produksi.
@@ -9,3 +13,7 @@ Lihat [tracker dan regresi](../PROJECT_STATUS.md) untuk B01–B17 dan cakupan sa
 - Docker: host uji tidak mendelegasikan pids.max. Jangan menonaktifkan isolasi. noVNC pada perangkat fisik belum diuji.
 - Auth, gateway, email dan provider memerlukan konfigurasi serta uji eksternal berizin.
 - Host installer: belum ada bukti boot bersih Ubuntu target, penerbitan TLS, reboot VPS, firewall aktif atau restore Supabase hosted. Paket lokal bukan rilis. Pemulihan binary mengharuskan migrasi kompatibel. Kunci backup dan backup provider harus dikelola terpisah.
+
+- 015: lihat B23–B24. Broker satu aliran dengan jeda antar koneksi; tidak semua metode Java ME tersedia. Pengujian internet publik, scanner langsung, penyimpanan objek dan kontrol perangkat fisik masih terbuka. Jangan menjual sesi.
+
+<!-- /coderabbit-ai-generated:v1 -->

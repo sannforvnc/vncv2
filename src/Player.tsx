@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import RFB from "@novnc/novnc";
 import { api } from "./main";
-type Game = { id: string; title: string };
+type Game = {
+  id: string;
+  title: string;
+  owner_id: string;
+  category: string;
+  version: string;
+  bytes: number;
+  online: boolean;
+  instructions: string;
+  description: string;
+  compatibility: string;
+  cover: string;
+};
 const keys: Record<string, number> = {
   Menu: 113,
   "↑": 65362,
@@ -13,7 +25,7 @@ const keys: Record<string, number> = {
   "↓": 65364,
   "#": 114,
 };
-const digits = "123456789*0#".split("");
+const defaults = [...Object.keys(keys), ..."123456789*0#".split("")];
 export default function Player({
   order,
   back,
@@ -21,6 +33,8 @@ export default function Player({
   order: string;
   back: () => void;
 }) {
+  const [layout, setLayout] = useState(defaults);
+  const [savedLayout, savedMessage] = useState("");
   const [games, G] = useState<Game[]>([]),
     [game, P] = useState(""),
     [status, S] = useState("Offline"),
@@ -29,6 +43,8 @@ export default function Player({
     [opacity, A] = useState(95),
     [size, Z] = useState(42),
     [flip, F] = useState(false);
+  const selected = games.find((g) => g.id === game);
+  const layoutKey = "layout:" + selected?.owner_id + ":" + game;
   const screen = useRef<HTMLDivElement>(null),
     box = useRef<HTMLDivElement>(null),
     rfb = useRef<RFB | null>(null),
@@ -65,7 +81,7 @@ export default function Player({
     }
   }
   async function list() {
-    const games: Game[] = await api("games");
+    const games: Game[] = await api("games?order=" + encodeURIComponent(order));
     G(games);
     P(games[0]?.id || "");
   }
@@ -83,10 +99,18 @@ export default function Player({
   }, []);
   useEffect(() => {
     if (!game) return;
-    const saved = localStorage.getItem("layout:" + game);
+    setLayout(defaults);
+    savedMessage("");
+    const saved = localStorage.getItem(layoutKey);
     if (saved) {
       try {
-        const { opacity, size, flip } = JSON.parse(saved);
+        const { opacity, size, flip, layout } = JSON.parse(saved);
+        if (
+          Array.isArray(layout) &&
+          layout.length === defaults.length &&
+          layout.every((k) => defaults.includes(k))
+        )
+          setLayout(layout);
         A(opacity);
         Z(size);
         F(flip);
@@ -127,12 +151,12 @@ export default function Player({
       }
     });
   }
-  const button = (label: string) => {
+  const button = (label: string, index: number) => {
     const code = keys[label] ?? label.charCodeAt(0);
     return (
       <button
         type="button"
-        key={label}
+        key={index}
         disabled={status !== "Terhubung"}
         onPointerDown={(e) => {
           e.preventDefault();
@@ -161,36 +185,32 @@ export default function Player({
   return (
     <section className="grid gap-3">
       <button onClick={back}>Kembali ke pesanan</button>
-      <details>
-        <summary>Unggah game J2ME</summary>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = e.currentTarget;
-            action(async () => {
-              await api("games", new FormData(f));
-              f.reset();
-              await list();
-            });
-          }}
-        >
-          <label>
-            Nama
-            <input name="title" required maxLength={100} />
-          </label>
-          <label>
-            JAR · maks. 4 MB
-            <input type="file" name="jar" accept=".jar" required />
-          </label>
-          <label>
-            JAD opsional · metadata
-            <input type="file" name="jad" accept=".jad" />
-          </label>
-          <button disabled={busy} className="primary">
-            Simpan game
-          </button>
-        </form>
-      </details>
+      <h2>Game Library</h2>
+      {!busy && !games.length && (
+        <p>Belum ada game yang dipublikasikan untuk paket ini.</p>
+      )}
+      {selected && (
+        <article className="panel grid gap-2">
+          {selected.cover && (
+            <img
+              referrerPolicy="no-referrer"
+              className="w-24 rounded-xl"
+              alt=""
+              src={selected.cover}
+            />
+          )}
+          <strong>
+            {selected.title} · {selected.version}
+          </strong>
+          <small>
+            {selected.category} · {Math.ceil(selected.bytes / 1024)} KiB ·{" "}
+            {selected.online ? "Memerlukan jaringan" : "Offline"}
+          </small>
+          <p>{selected.description}</p>
+          <p>FreeJ2ME · {selected.compatibility}</p>
+          <p>Kontrol: {selected.instructions}</p>
+        </article>
+      )}
       {games.length > 0 && (
         <select
           aria-label="Game"
@@ -202,7 +222,7 @@ export default function Player({
         >
           {games.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.title}
+              {g.title} · {g.version}
             </option>
           ))}
         </select>
@@ -214,7 +234,7 @@ export default function Player({
             disabled={busy}
             onClick={() => action(() => connect(true))}
           >
-            Mulai / restart
+            Play / restart
           </button>
         )}
         <button disabled={busy} onClick={() => action(() => connect(false))}>
@@ -274,14 +294,72 @@ export default function Player({
           }}
         >
           <div style={{ gridAutoRows: size }}>
-            {Object.keys(keys).map(button)}
+            {layout.slice(0, 9).map(button)}
           </div>
-          <div style={{ gridAutoRows: size }}>{digits.map(button)}</div>
+          <div style={{ gridAutoRows: size }}>
+            {layout.slice(9).map(button)}
+          </div>
         </div>
       </div>
       {game && (
         <details>
           <summary>Atur kontrol</summary>
+          <p>
+            Seret untuk bertukar posisi. Pilih tombol untuk mengubah fungsi.
+            Menu dan Back adalah soft key kiri dan kanan.
+          </p>
+          <div className="grid grid-cols-3 gap-1">
+            {layout.map((label, i) => (
+              <div key={i} className="flex items-center" data-slot={i}>
+                <button
+                  className="touch-none cursor-grab p-2"
+                  aria-label={"Pindah " + label}
+                  onPointerDown={(e) =>
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  }
+                  onPointerUp={(e) => {
+                    const slot = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest("[data-slot]")
+                      ?.getAttribute("data-slot");
+                    if (!slot) return;
+                    const next = [...layout];
+                    next[i] = layout[+slot];
+                    next[+slot] = label;
+                    clear();
+                    setLayout(next);
+                    savedMessage("");
+                  }}
+                >
+                  ⠿
+                </button>
+                <select
+                  aria-label={"Fungsi " + (i + 1)}
+                  value={label}
+                  onChange={(e) => {
+                    clear();
+                    setLayout(
+                      layout.map((k, j) => (i === j ? e.target.value : k)),
+                    );
+                    savedMessage("");
+                  }}
+                >
+                  {Array.from(new Set(defaults)).map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() => {
+              clear();
+              setLayout(defaults);
+              savedMessage("");
+            }}
+          >
+            Pulihkan tombol
+          </button>
           <label>
             Tinggi tombol
             <input
@@ -313,15 +391,21 @@ export default function Player({
           </button>
           <button
             className="primary"
-            onClick={() =>
-              localStorage.setItem(
-                "layout:" + game,
-                JSON.stringify({ size, opacity, flip }),
-              )
-            }
+            onClick={() => {
+              try {
+                localStorage.setItem(
+                  layoutKey,
+                  JSON.stringify({ size, opacity, flip, layout }),
+                );
+                savedMessage("Tersimpan di perangkat ini");
+              } catch {
+                savedMessage("Tidak dapat menyimpan tata letak");
+              }
+            }}
           >
             Simpan tata letak
           </button>
+          <p role="status">{savedLayout}</p>
         </details>
       )}
     </section>

@@ -1,0 +1,11 @@
+ public static Connection open(String name) throws java.io.IOException {return Online.open(name);}
+ public static Connection open(String name,int mode) throws java.io.IOException {return open(name);}
+ public static Connection open(String name,int mode,boolean timeouts) throws java.io.IOException {return open(name);}
+ public static InputStream openInputStream(String name) throws java.io.IOException {
+    if(name.startsWith("resource:"))return Mobile.getPlatform().loader.getMIDletResourceAsSiemensStream(name.substring(9));
+    return ((InputConnection)open(name)).openInputStream();
+ }
+ public static DataInputStream openDataInputStream(String name) throws java.io.IOException {return new DataInputStream(openInputStream(name));}
+ public static OutputStream openOutputStream(String name) throws java.io.IOException {return ((OutputConnection)open(name)).openOutputStream();}
+ public static DataOutputStream openDataOutputStream(String name) throws java.io.IOException {return new DataOutputStream(openOutputStream(name));}
+}

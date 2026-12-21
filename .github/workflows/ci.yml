@@ -34,3 +34,5 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: scripts/build-emulator.sh
+      - run: ZETA_FIXED_PROBE=1 scripts/test-session.sh
+      - run: scripts/test-session.sh

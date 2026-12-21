@@ -56,6 +56,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:656def583dbdfe755f2b70b28107d34738c8f50914f12025df80aa6922a339ae -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:24210941f0b04eda39e136cd0d3998b2b1f4ec0963c29b4a77a8e9fccc2cbc59 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -88,6 +92,10 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 - Paket Linux amd64 dengan checksum, installer staging, layanan systemd, timer backup dan uji restore. Belum tersertifikasi produksi.
 - Installer: fallback PostgreSQL APT bertanda tangan dan pembaruan runtime Actions.
 - Backup dan restore kini mewajibkan versi mayor client PostgreSQL yang sama dengan server.
+
+- 015: unggah game pelanggan diganti dengan pustaka superadmin, pemeriksa arsip, penyimpanan privat, persetujuan, pencabutan, profil egress, kontrol sentuh per versi dan probe jaringan MIDlet lokal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -36,6 +36,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:98247cac09381a1c4ddd3598ccae1ebc59b64c490468f80fc58185f35f31be64 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dc7db77ae27d533b42af5b20fdec8ee7c6b0742667c91ec29b35947195999b6c -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -49,7 +53,10 @@ JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kega
 | GET admin/history, admin/rules | 200 perubahan terakhir atau aturan diskon |
 | POST admin/rules | product, kind (promo, loyalty, reseller, customer), amount, starts, ends, threshold atau customer. Kirim id saja untuk menonaktifkan |
 | GET me, orders, wallet, ledger, notifications, tickets | Profil sendiri, riwayat termasuk invoice dan masa aktif, saldo, mutasi, notifikasi, tiket |
-| GET/POST games | Daftar milik sendiri atau multipart title, jar ≤4 MiB dan jad opsional ≤64 KiB, maksimal 10 arsip, langganan J2ME aktif |
+| GET games?order=UUID | Versi PUBLISHED yang lolos pemeriksaan dan sesuai langganan pemilik. Unggah pelanggan ditolak (403). |
+| GET admin/library | Superadmin: versi, hash, pemeriksaan, persetujuan, jumlah koneksi lokal dan 10 kejadian jaringan terakhir per versi. |
+| POST admin/library | Superadmin: multipart title, version, jar (JAR atau ZIP ≤4 MiB), jad opsional ≤64 KiB untuk JAR, game UUID untuk versi baru, category, cover HTTPS, description, instructions, compatibility, customer, product, level, endpoints dipisah spasi, kib 8–512. Periksa state respons, HTTP 200 dapat berarti karantina. |
+| POST admin/library | JSON id versi, action approve (note wajib), publish, disable, reject, edit metadata atau archive seluruh game yang sudah tidak aktif. |
 | POST play | order dan action start (tambahkan game), stop, atau connect untuk cookie tiket HttpOnly 20 detik |
 | GET display | Upgrade WebSocket noVNC, origin sama dan tiket sekali pakai |
 | POST apply, tickets | Objek kosong untuk pengajuan reseller atau body teks tiket |
@@ -76,6 +83,8 @@ GET admin/capacity: DigitalOcean trial capacity and active holds. Superadmin POS
 GET admin/costs returns transaction economics, reviewed net and margin or null. POST admin/costs (superadmin only) expects order, status, version (0 initially), gateway, operations, tax, extra, recovered. IDR integers. Only refunded orders can recover provider cost. Refund requires renewed confirmation.
 
 POST terminal {order} with authenticated owner returns an ephemeral ticket valid up to 20 seconds. GET console is an HTTPS WebSocket upgrade, same origin. First text frame carries ticket and password. Server sends ready, then binary terminal data; client sends binary input and resize JSON with rows and cols. Never log frames. No live provisioning workflow yet.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

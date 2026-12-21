@@ -137,7 +137,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 		display(w, r)
 		return
 	}
-	if path == "/api/games" && r.Method == "POST" {
+	if path == "/api/admin/library" && r.Method == "POST" {
 		r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
 	} else {
 		r.Body = http.MaxBytesReader(w, r.Body, 65536)
@@ -172,6 +172,10 @@ func api(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Akses ditolak", 403)
 		return
 	}
+	if path == "/api/games" && r.Method != "GET" || (path == "/api/admin/library" && u.Role != "superadmin") {
+		http.Error(w, "Akses ditolak", 403)
+		return
+	}
 	if path == "/api/play" && r.Method == "POST" {
 		reply(w, nil, play(w, r, u))
 		return
@@ -188,10 +192,14 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select id,category,title,description,cpu,ram,days,quote(p,$2) as price,status,stock,version from products p where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled, u.ID)
 	case "POST /api/terminal":
 		return issueTerminal(r, u)
-	case "POST /api/games":
-		return nil, upload(r, u)
+	case "POST /api/admin/library", "GET /api/admin/library":
+		return library(r, u)
 	case "GET /api/games":
-		return rows(ctx, "select id,title from games where owner_id=$1 order by title", u.ID)
+		var order pgtype.UUID
+		if order.Scan(r.URL.Query().Get("order")) != nil {
+			return nil, invalid
+		}
+		return rows(ctx, "select id,title,description,category,instructions,cover,version,bytes,compatibility,cardinality(endpoints)>0 online,owner_id from j2me_allowed where owner_id=$1 and order_id=$2 order by title,version", u.ID, r.URL.Query().Get("order"))
 	case "GET /api/me":
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
 	case "GET /api/orders":
