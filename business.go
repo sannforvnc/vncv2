@@ -29,6 +29,10 @@ func settle(ctx context.Context, tx pgx.Tx, id string) error {
 			if e != nil {
 				return e
 			}
+			if _, e = tx.Exec(ctx, `insert into commissions(order_id,owner_id,amount,available)
+ select id,affiliate,reward,now()+make_interval(days=>hold_days) from orders where id=$1 and affiliate is not null and reward>0`, id); e != nil {
+				return e
+			}
 			state = "sandbox"
 		}
 		_, e = tx.Exec(ctx, "insert into provisioning_jobs(order_id,state) values($1,$2)", id, state)
@@ -75,7 +79,7 @@ func business(r *http.Request, u user) (any, error) {
 		return rows(ctx, `select title,count(*) filter(where status='paid') sales,
  coalesce(sum(amount) filter(where status='paid'),0)::bigint revenue,
  coalesce(sum(cost) filter(where status='paid'),0)::bigint cost,
- coalesce(sum(fee),0)::bigint fees,
+ coalesce(sum(fee),0)::bigint fees,coalesce(sum(reward) filter(where status='paid'),0)::bigint commissions,
  coalesce(sum(amount) filter(where status='refunded'),0)::bigint refunds
  from orders where not live and kind<>'topup' and status in ('paid','refunded') group by title`)
 	}
@@ -144,6 +148,9 @@ func business(r *http.Request, u user) (any, error) {
 		var renewed bool
 		if e = tx.QueryRow(ctx, "select exists(select from orders where parent=$1)", x.Order).Scan(&renewed); e != nil || renewed {
 			return nil, invalid
+		}
+		if e = cancelCommission(ctx, tx, x.Order); e != nil {
+			return nil, e
 		}
 		if e = post(ctx, tx, owner, x.Order, "refund", amount); e != nil {
 			return nil, e

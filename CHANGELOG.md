@@ -16,6 +16,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:c0c14f523e5a2ed4b067ca99feda9a0cf765cda9a3a5ca1bfd1e121cce58d48e -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c08412fc3c9f442aaeb99c8ef468830dd411990fa42669fe02e967482c5701b1 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -27,6 +31,10 @@
 - 009 memusatkan harga penawaran, perubahan massal berdasarkan versi produk dan riwayat harga.
 - Menambahkan tes transaksi serentak, alur Chromium untuk pelanggan/admin, migrasi checksum, instalasi privat dan pengujian TLS lokal.
 - Memperbaiki halaman kosong saat tab berubah dan status keluar bootstrap ganda. Lihat PROJECT_STATUS.md untuk batas rilis.
+
+- 010: referral attribution, commission rules, wallet payout and refund offsets.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

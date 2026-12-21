@@ -2,6 +2,8 @@ import Pricing from "./Pricing";
 import { useEffect, useState } from "react";
 import { api, categories, rp, type Product } from "./main";
 const tabs = {
+  rates: "Aturan referral",
+  commissions: "Komisi",
   pricing: "Harga massal",
   monitor: "Kesehatan",
   email: "Antrean email",
@@ -102,7 +104,8 @@ export function Admin({
             {data.map((p: Product) => (
               <div className="flex flex-wrap gap-4" key={p.id}>
                 <span className="mr-auto">
-                  {p.category} · {p.title} · {rp(p.price)} · {p.status}
+                  #{p.id} · {p.category} · {p.title} · {rp(p.price)} ·{" "}
+                  {p.status}
                 </span>
                 <button onClick={() => A(p)}>Edit</button>
                 <button
@@ -360,13 +363,83 @@ export function Admin({
           </button>
         </form>
       )}
+      {tab === "rates" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            load("rates", {
+              scope: f.get("scope"),
+              rate: Number(f.get("rate")),
+              hold: Number(f.get("hold")),
+              minimum: Number(f.get("minimum")),
+            });
+          }}
+        >
+          <p>
+            Prioritas aturan: produk, kategori, semua. Tarif 0 menonaktifkan
+            referral pada cakupan ini. Minimum berlaku per komisi.
+          </p>
+          <label>
+            Cakupan: all, category:Digital atau product:ID
+            <input name="scope" defaultValue="all" required />
+          </label>
+          <label>
+            Komisi (%)
+            <input type="number" min={0} max={100} required name="rate" />
+          </label>
+          <label>
+            Masa tunggu (hari)
+            <input type="number" min={0} max={365} required name="hold" />
+          </label>
+          <label>
+            Minimum pencairan (IDR)
+            <input type="number" min={0} required name="minimum" />
+          </label>
+          <button disabled={busy} className="primary">
+            Simpan aturan
+          </button>
+        </form>
+      )}
       {tab !== "products" &&
         data.map((row, i) => (
           <div
             key={row.service ? row.service + ":" + row.version : row.id || i}
             className="panel break-all"
           >
-            {tab === "monitor" ? (
+            {tab === "commissions" ? (
+              <>
+                <b>
+                  {rp(row.amount)} · {row.state}
+                </b>
+                <p>{row.order_id}</p>
+                <small>
+                  Reseller {row.owner_id} · jatuh tempo{" "}
+                  {new Date(row.available).toLocaleString("id-ID")}
+                </small>
+                {["pending", "approved"].includes(row.state) && (
+                  <button
+                    className="outline"
+                    disabled={busy || Date.parse(row.available) > Date.now()}
+                    onClick={() =>
+                      load("commissions", {
+                        order: row.order_id,
+                        action: row.state === "pending" ? "approve" : "pay",
+                      })
+                    }
+                  >
+                    {row.state === "pending"
+                      ? "Setujui"
+                      : "Bayar ke saldo sandbox"}
+                  </button>
+                )}
+              </>
+            ) : tab === "rates" ? (
+              <p>
+                {row.scope} · {row.rate}% · {row.hold_days} hari · minimum{" "}
+                {rp(row.minimum)}
+              </p>
+            ) : tab === "monitor" ? (
               <>
                 <button
                   className="outline"
@@ -567,11 +640,12 @@ export function Admin({
                 </b>
                 <p>
                   Pendapatan {rp(row.revenue)} · Modal {rp(row.cost)} · Biaya
-                  gateway {rp(row.fees)} · Refund {rp(row.refunds)}
+                  gateway {rp(row.fees)} · Komisi {rp(row.commissions)} · Refund{" "}
+                  {rp(row.refunds)}
                 </p>
                 <p>
                   Kontribusi sebelum pajak dan biaya operasional:{" "}
-                  {rp(row.revenue - row.cost - row.fees)}
+                  {rp(row.revenue - row.cost - row.fees - row.commissions)}
                 </p>
               </>
             ) : tab === "levels" || tab === "customers" ? (

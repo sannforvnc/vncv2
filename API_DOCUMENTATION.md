@@ -12,6 +12,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:632a3d5d733e35796540d11ead2e345e6767074328d417b61e59aa744e4f5462 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b09e720dcf7f487c4c4a769599ced5140dd686a3613ba143bbba16fb0e93def5 -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -40,6 +44,10 @@ JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kega
 | GET/POST admin/email | Superadmin: 100 pekerjaan terakhir, POST id untuk retry notifikasi gagal |
 
 Tidak ada endpoint aktivasi pembayaran dari browser, provisioning live atau penarikan saldo.
+
+Checkout accepts optional referral UUID. GET /api/affiliate returns own reporting. GET/POST /api/admin/rates (scope all, product:ID or category:Digital, rate percent, hold days, minimum IDR); GET/POST /api/admin/commissions (order, action approve or pay).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

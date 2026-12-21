@@ -20,10 +20,10 @@ func discounted(amount, percent int64) int64 { return amount - amount*percent/10
 func checkout(r *http.Request, u user) (any, error) {
 	ctx := r.Context()
 	var input struct {
-		Expected         *int64
-		ID, Name, Coupon string
-		Product, Version int
-		Topup            int64
+		Expected                   *int64
+		ID, Name, Coupon, Referral string
+		Product, Version           int
+		Topup                      int64
 	}
 	if read(r, &input) != nil || strings.TrimSpace(input.Name) == "" || len(input.Name) > 120 || len(input.ID) != 36 {
 		return nil, invalid
@@ -55,7 +55,7 @@ func checkout(r *http.Request, u user) (any, error) {
 	var title string
 	var cost, floor, amount int64
 	if input.Topup != 0 {
-		if input.Product != 0 || input.Coupon != "" || input.Topup < 10000 || input.Topup > 10000000 {
+		if input.Product != 0 || input.Coupon != "" || input.Referral != "" || input.Topup < 10000 || input.Topup > 10000000 {
 			return nil, invalid
 		}
 		title = "Saldo sandbox"
@@ -92,6 +92,11 @@ func checkout(r *http.Request, u user) (any, error) {
 		_, e = tx.Exec(ctx, "insert into orders(id,owner_id,product,title,amount,cost,coupon,live,days,category) values($1,$2,$3,$4,$5,$6,nullif($7,''),false,$8,$9)", input.ID, u.ID, input.Product, title, amount, cost, input.Coupon, days, category)
 		if e != nil {
 			return nil, e
+		}
+		if input.Referral != "" {
+			if e = refer(ctx, tx, input.ID, input.Referral); e != nil {
+				return nil, e
+			}
 		}
 		_, e = tx.Exec(ctx, "update products set stock=stock-1,version=version+1 where id=$1", input.Product)
 		if e != nil {

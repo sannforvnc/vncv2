@@ -1,3 +1,4 @@
+import { Affiliate } from "./Affiliate";
 import { Account } from "./Account";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, type ReactNode } from "react";
@@ -211,6 +212,7 @@ function App() {
                   version: item.version,
                   expected: item.price,
                   coupon: f.get("coupon"),
+                  referral: String(f.get("referral") || "").trim(),
                   name: f.get("name"),
                 });
                 delete sessionStorage[
@@ -227,6 +229,16 @@ function App() {
             <label>
               Voucher
               <input name="coupon" />
+            </label>
+            <label>
+              Kode referral (opsional)
+              <input
+                name="referral"
+                maxLength={36}
+                defaultValue={
+                  new URLSearchParams(location.search).get("ref") || ""
+                }
+              />
             </label>
             <p>
               Mode uji Fintar. Pembayaran simulasi tidak mengaktifkan layanan.
@@ -247,6 +259,13 @@ function App() {
           <button className="primary" onClick={account}>
             Masuk untuk mendaftar
           </button>
+        ) : me.level ? (
+          <>
+            <strong>
+              {me.level} · {me.discount || 0}%
+            </strong>
+            <Affiliate code={me.referral} />
+          </>
         ) : me.applied ? (
           <strong>{me.level || "Menunggu persetujuan"}</strong>
         ) : (

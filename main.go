@@ -190,6 +190,8 @@ func private(r *http.Request, u user) (any, error) {
 		return checkout(r, u)
 	}
 	switch r.URL.Path {
+	case "/api/affiliate", "/api/admin/rates", "/api/admin/commissions":
+		return affiliate(r, u)
 	case "/api/admin/history", "/api/admin/prices", "/api/admin/rules":
 		return prices(r, u)
 	case "/api/admin/accounts", "/api/admin/tickets", "/api/admin/refund", "/api/admin/analytics", "/api/tickets", "/api/notifications", "/api/wallet", "/api/ledger", "/api/renew":

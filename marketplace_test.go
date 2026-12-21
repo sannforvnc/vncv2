@@ -103,6 +103,9 @@ func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 			if strings.HasSuffix(in.External_id, "003") {
 				id = "payreq_top"
 			}
+			if strings.HasPrefix(in.External_id, "60000000") {
+				id = "payreq_" + in.External_id
+			}
 			if strings.HasSuffix(in.External_id, "099") {
 				return nil, invalid
 			}
@@ -423,4 +426,39 @@ func TestMarketplace(t *testing.T) {
 		browserFlow(t, buyer, false)
 		browserFlow(t, owner, false)
 	}
+	const partner = "50000000-0000-4000-8000-000000000001"
+	exec(fmt.Sprintf("insert into auth.users values('%s');insert into profiles(id,level) values('%s','Silver');update products set stock=5,version=25 where title='Test'", partner, partner))
+	call(owner, "admin/rates", M{"scope": "all", "rate": 10, "hold": 0, "minimum": 100}, 200)
+	var ref string
+	if e = db.QueryRow(ctx, "select referral from profiles where id=$1", partner).Scan(&ref); e != nil {
+		t.Fatal(e)
+	}
+	for n := range 2 {
+		oid := fmt.Sprintf("60000000-0000-4000-8000-%012d", n)
+		if e = db.QueryRow(ctx, "select version from products where id=$1", product).Scan(&version); e != nil {
+			t.Fatal(e)
+		}
+		req := M{"id": oid, "product": product, "version": version, "referral": ref, "name": "Test"}
+		call(partner, "checkout", req, 422)
+		call(buyer, "checkout", req, 200)
+		event["id"] = "evt_" + oid
+		event["data"] = M{"currency": "IDR", "amount": 25000, "external_id": oid, "payment_request_id": "payreq_" + oid, "status": "succeeded"}
+		call("", "webhook", event, 200)
+		call("", "webhook", event, 200)
+		if !strings.Contains(call(partner, "affiliate", nil, 200), "2500") || strings.Contains(call(buyer, "affiliate", nil, 200), "2500") {
+			t.Fatal("commission isolation")
+		}
+		call(owner, "admin/commissions", M{"order": oid, "action": "approve"}, 200)
+		pay := M{"order": oid, "action": "pay"}
+		call(owner, "admin/commissions", pay, 200)
+		call(owner, "admin/commissions", pay, 422)
+		if n == 0 {
+			exec(fmt.Sprintf("update wallets set balance=1000 where owner_id='%s'", partner))
+			call(owner, "admin/refund", M{"order": oid}, 200)
+		}
+	}
+	if e = db.QueryRow(ctx, "select balance=1000 and (select sum(amount) from commission_debts)=0 from wallets where owner_id=$1", partner).Scan(&ok); e != nil || !ok {
+		t.Fatal("pending reversal", e)
+	}
+
 }

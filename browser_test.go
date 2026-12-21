@@ -112,6 +112,8 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 		run("fill", "input[name=percent]", "10")
 		click("Pratinjau harga")
 		wait("Rp27.500")
+		click("Aturan referral")
+		wait("Simpan aturan")
 	}
 	if !strings.Contains(run("eval", "document.documentElement.scrollWidth<=innerWidth"), "true") {
 		t.Fatal("viewport overflow")
