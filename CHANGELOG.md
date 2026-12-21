@@ -12,6 +12,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:a958edc78602ac7018a09c67ee5b7b3a50942f2e2be2ec85c5f3bae2e8592a59 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c0c14f523e5a2ed4b067ca99feda9a0cf765cda9a3a5ca1bfd1e121cce58d48e -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -20,8 +24,11 @@
 - 005–006 menambahkan polling Fintar dan DigitalOcean, status worker dan pelacakan email ambigu.
 - 007 menambahkan pemulihan ID transaksi hilang. Delapan adapter baca inventaris tersedia dengan cakupan berbeda.
 - 008 menambahkan pustaka JAR, sesi FreeJ2ME, noVNC dan pengujian input dengan probe, serta memperbaiki konversi UUID API.
+- 009 memusatkan harga penawaran, perubahan massal berdasarkan versi produk dan riwayat harga.
 - Menambahkan tes transaksi serentak, alur Chromium untuk pelanggan/admin, migrasi checksum, instalasi privat dan pengujian TLS lokal.
 - Memperbaiki halaman kosong saat tab berubah dan status keluar bootstrap ganda. Lihat PROJECT_STATUS.md untuk batas rilis.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

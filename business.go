@@ -161,11 +161,11 @@ func business(r *http.Request, u user) (any, error) {
 	case "/api/renew":
 		var days int
 		var price int64
-		e = tx.QueryRow(ctx, `select p.days,p.price-p.price*coalesce(l.discount,0)/100
+		e = tx.QueryRow(ctx, `select p.days,quote(p,o.owner_id)
  from orders o join subscriptions s on s.order_id=o.id join products p on p.id=o.product
- join profiles a on a.id=o.owner_id left join levels l on l.name=a.level
+
  where o.id=$1 and o.owner_id=$2 and o.status='paid' and not o.live and not s.revoked and s.expires>now()
- and p.status='published' and p.price-p.price*coalesce(l.discount,0)/100>=p.floor_price for update of o,s for share of p`, x.Order, u.ID).Scan(&days, &price)
+ and p.status='published' and quote(p,o.owner_id)>=p.floor_price for update of o,s for share of p`, x.Order, u.ID).Scan(&days, &price)
 		if e != nil || price <= 0 || price != x.Price || len(x.ID) != 36 {
 			return nil, invalid
 		}

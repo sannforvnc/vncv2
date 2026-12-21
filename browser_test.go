@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -13,7 +12,7 @@ import (
 
 // Test-only auth fixture. The built SPA still uses the Supabase client and
 // the normal API, with mockAPI handling server-side identity verification.
-func browserFlow(t *testing.T, actor string) {
+func browserFlow(t *testing.T, actor string, touch bool) {
 	t.Helper()
 	h := http.NewServeMux()
 	h.HandleFunc("/api/", api)
@@ -47,7 +46,7 @@ func browserFlow(t *testing.T, actor string) {
 	run("click", ".login")
 	if actor == buyer {
 		wait("Rp19.000")
-		if os.Getenv("ZETA_TOUCH") == "1" {
+		if touch {
 			click("Buka emulator")
 			wait("Hubungkan ulang")
 			click("Hubungkan ulang")
@@ -108,6 +107,11 @@ func browserFlow(t *testing.T, actor string) {
 		wait("Diterima API")
 		click("Kesehatan")
 		wait("Webhook terakhir")
+		click("Harga massal")
+		wait("Pratinjau harga")
+		run("fill", "input[name=percent]", "10")
+		click("Pratinjau harga")
+		wait("Rp27.500")
 	}
 	if !strings.Contains(run("eval", "document.documentElement.scrollWidth<=innerWidth"), "true") {
 		t.Fatal("viewport overflow")

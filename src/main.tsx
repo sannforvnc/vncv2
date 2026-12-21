@@ -109,7 +109,11 @@ function App() {
     P(s);
   }
   async function refresh() {
-    setProducts(await api("products"));
+    setProducts(
+      await api(
+        (await auth?.auth.getSession())?.data.session ? "offers" : "products",
+      ),
+    );
   }
   useEffect(() => {
     document.documentElement.classList.toggle("light", light);
@@ -126,11 +130,13 @@ function App() {
           if (event === "PASSWORD_RECOVERY") open("Password baru");
           if (!s) {
             U(null);
+            run(refresh);
           } else
             setTimeout(
               () =>
                 run(async () => {
                   U((await api("me"))[0]);
+                  await refresh();
                 }),
               0,
             );
@@ -167,10 +173,7 @@ function App() {
     );
   const account = () => open(me ? "Dashboard" : "Masuk");
   const admin = ["administrator", "superadmin"].includes(me?.role);
-  const price = (p: Product) =>
-    p.status === "published" && p.price
-      ? Math.ceil((p.price * (100 - (me?.discount || 0))) / 100)
-      : p.price;
+  const price = (p: Product) => p.price;
   let body: ReactNode;
   if (page === "Detail" && item)
     body = (
@@ -206,6 +209,7 @@ function App() {
                   ] ??= crypto.randomUUID()),
                   product: item.id,
                   version: item.version,
+                  expected: item.price,
                   coupon: f.get("coupon"),
                   name: f.get("name"),
                 });

@@ -118,7 +118,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if path == "/api/products" {
-		v, e := rows(ctx, "select id,category,title,description,cpu,ram,days,price,status,stock,version from products where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled)
+		v, e := rows(ctx, "select id,category,title,description,cpu,ram,days,quote(p,null) as price,status,stock,version from products p where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled)
 		reply(w, v, e)
 		return
 	}
@@ -147,6 +147,8 @@ func private(r *http.Request, u user) (any, error) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/admin/email", "POST /api/admin/email":
 		return emailAdmin(r, u)
+	case "GET /api/offers":
+		return rows(ctx, "select id,category,title,description,cpu,ram,days,quote(p,$2) as price,status,stock,version from products p where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled, u.ID)
 	case "POST /api/games":
 		return nil, upload(r, u)
 	case "GET /api/games":
@@ -155,9 +157,9 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
 	case "GET /api/orders":
 		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,
- case when s.expires>now() and not s.revoked and p.status='published' and p.price-p.price*coalesce(l.discount,0)/100>=p.floor_price then p.price-p.price*coalesce(l.discount,0)/100 end renewal_price,p.days renewal_days
+ case when s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days
  from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
- left join products p on p.id=o.product join profiles a on a.id=o.owner_id left join levels l on l.name=a.level
+ left join products p on p.id=o.product
  where o.owner_id=$1 order by o.created desc`, u.ID)
 	case "POST /api/apply":
 		_, e := db.Exec(ctx, "update profiles set applied=true where id=$1", u.ID)
@@ -188,6 +190,8 @@ func private(r *http.Request, u user) (any, error) {
 		return checkout(r, u)
 	}
 	switch r.URL.Path {
+	case "/api/admin/history", "/api/admin/prices", "/api/admin/rules":
+		return prices(r, u)
 	case "/api/admin/accounts", "/api/admin/tickets", "/api/admin/refund", "/api/admin/analytics", "/api/tickets", "/api/notifications", "/api/wallet", "/api/ledger", "/api/renew":
 		return business(r, u)
 	}
@@ -207,7 +211,7 @@ func private(r *http.Request, u user) (any, error) {
 			Title, Category, Description, Status string
 			Price, Cost, Floor_price             *int64
 		}
-		if read(r, &p) != nil || p.CPU < 0 || p.RAM < 0 {
+		if read(r, &p) != nil || p.CPU < 0 || p.RAM < 0 || p.Price != nil && (p.Cost != nil && *p.Price < *p.Cost || p.Floor_price != nil && *p.Price < *p.Floor_price) {
 			return nil, invalid
 		}
 		args := []any{p.Title, p.Category, p.Description, p.CPU, p.RAM, p.Days, p.Stock, p.Status, p.Price, p.Cost, p.Floor_price}

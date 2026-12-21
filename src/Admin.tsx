@@ -1,6 +1,8 @@
+import Pricing from "./Pricing";
 import { useEffect, useState } from "react";
 import { api, categories, rp, type Product } from "./main";
 const tabs = {
+  pricing: "Harga massal",
   monitor: "Kesehatan",
   email: "Antrean email",
   accounts: "Provider",
@@ -51,7 +53,7 @@ export function Admin({
         A(undefined);
         await refresh();
       }
-      D(tab === "coupon" ? [] : await api("admin/" + tab));
+      D(tab === "coupon" || tab === "pricing" ? [] : await api("admin/" + tab));
       if (path)
         N(
           path === "settings" && service === "SMTP2GO"
@@ -90,6 +92,7 @@ export function Admin({
           ))}
       </div>
       {busy ? "Memproses…" : note}
+      {tab === "pricing" && <Pricing refresh={refresh} />}
       {tab === "products" &&
         (!edit ? (
           <>

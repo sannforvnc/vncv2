@@ -108,7 +108,7 @@ func sessionFlow(t *testing.T, order string) {
 		t.Fatal("reused ticket")
 	}
 	if os.Getenv("ZETA_TOUCH") == "1" {
-		browserFlow(t, buyer)
+		browserFlow(t, buyer, true)
 	}
 	act(buyer, "stop", 200)
 }

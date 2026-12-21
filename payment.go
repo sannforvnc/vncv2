@@ -20,6 +20,7 @@ func discounted(amount, percent int64) int64 { return amount - amount*percent/10
 func checkout(r *http.Request, u user) (any, error) {
 	ctx := r.Context()
 	var input struct {
+		Expected         *int64
 		ID, Name, Coupon string
 		Product, Version int
 		Topup            int64
@@ -52,7 +53,7 @@ func checkout(r *http.Request, u user) (any, error) {
 		return nil, e
 	}
 	var title string
-	var cost, floor, amount, discount int64
+	var cost, floor, amount int64
 	if input.Topup != 0 {
 		if input.Product != 0 || input.Coupon != "" || input.Topup < 10000 || input.Topup > 10000000 {
 			return nil, invalid
@@ -66,18 +67,16 @@ func checkout(r *http.Request, u user) (any, error) {
 	} else {
 		var days int
 		var category string
-		e = tx.QueryRow(ctx, "select title,cost,floor_price,price,days,category from products where id=$1 and version=$2 and stock>0 and status='published' for update", input.Product, input.Version).Scan(&title, &cost, &floor, &amount, &days, &category)
+		e = tx.QueryRow(ctx, "select title,cost,floor_price,quote(p,$3),days,category from products p where id=$1 and version=$2 and stock>0 and status='published' for update", input.Product, input.Version, u.ID).Scan(&title, &cost, &floor, &amount, &days, &category)
 		if e != nil {
 			return nil, invalid
-		}
-		e = tx.QueryRow(ctx, "select coalesce(discount,0) from profiles left join levels on level=name where id=$1", u.ID).Scan(&discount)
-		if e != nil {
-			return nil, e
 		}
 		if category == "J2ME" && (!emulatorEnabled || docker(ctx, nil, "image", "inspect", emulatorImage) != nil) {
 			return nil, invalid
 		}
-		amount = discounted(amount, discount)
+		if input.Expected != nil && *input.Expected != amount {
+			return nil, invalid
+		}
 		if input.Coupon != "" {
 			var pct int64
 			e = tx.QueryRow(ctx, "update coupons set remaining=remaining-1 where code=$1 and expires>now() and remaining>0 returning percent", input.Coupon).Scan(&pct)

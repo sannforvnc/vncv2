@@ -20,6 +20,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:f20c58470c282ba7b0320f27a88db12f5b938a357ce72e1db50f6b7dafde6cd3 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3e1923a01a70d66cc2d9553edfb10c32ddaf4ec93a6b57118f61ebad8c1bc5af -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -29,7 +33,7 @@
 | Go, Chi, React, TypeScript, Tailwind, Vite, tema | IMPLEMENTED | Build dan smoke browser sebelumnya PASSED |
 | Supabase PostgreSQL, Auth, peran, API, audit | IN_PROGRESS | Stub identitas lokal; OAuth, MFA, sesi lintas domain, RLS aktual BLOCKED |
 | Marketplace VPS, J2ME, Cloud, Hosting, cPanel, Digital | IN_PROGRESS | 29 paket simulasi; listing publik, filter, editor. Belum ada delivery resmi |
-| Harga, kupon, reseller | IN_PROGRESS | Gold dan kupon teruji lokal. Grosir, promo terjadwal, toko, affiliate dan komisi belum ada |
+| Harga, kupon, reseller | IN_PROGRESS | Gold dan kupon teruji lokal. Harga massal, penawaran personal, histori dan promo terjadwal diuji. Grosir, toko, affiliate dan komisi belum ada |
 | Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal, refund asli, laba bersih belum ada |
 | Fintar | IN_PROGRESS | Mock QRIS, tanda tangan, rekonsiliasi PASSED; sandbox resmi dan refund gateway BLOCKED |
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; alokasi dan provisioning belum ada |
@@ -47,7 +51,7 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–008, identitas dan HTTP tiruan; restore 29 paket dan 21 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–009, identitas dan HTTP tiruan; restore 29 paket dan 23 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
@@ -61,7 +65,13 @@ B09 (P1, main.go): pgx mengirim UUID sebagai array sehingga aksi dari UI gagal 4
 
 Gerbang sesi pelanggan BLOCKED: Docker tidak mendapat delegasi pids.max. Runtime tidak diaktifkan di Preview. Probe khusus dari sumber sendiri memakai kontainer tanpa jaringan, UID non-root dan ulimit. Bukti: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-session.sh pada Chromium 390×844 dan 844×390 (lanskap dengan Go race detector), verifikasi perubahan warna untuk tekan/lepas, cancel dan blur, replay tiket ditolak. Bukan tes fisik.
 
+B12 (P2, main.go): katalog publik sempat menolak header kosong. Pulihkan /products publik dan buat /offers privat; tes regresi PASSED. B13 (P2, browser_test.go): mode gabungan menjalankan ulang kontrol sentuh sesudah sesi berhenti. Batasi pemeriksaan ke masa fixture aktif. Tes gabungan seluler pelanggan/noVNC/admin PASSED.
+
+Harga: uji perubahan atomik, versi lama, penawaran personal, diskon level, promo publik dan snapshot PASSED pada API dan pratinjau harga di Chromium. Impor/ekspor berkas belum diuji pada browser.
+
 Urutan berikut: kontrol layanan dan emulator → alokasi dan provisioning → verifikasi eksternal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

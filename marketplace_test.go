@@ -367,6 +367,52 @@ func TestMarketplace(t *testing.T) {
 	if strings.Contains(accounts, "redact@") || strings.Contains(accounts, "fixture-only") {
 		t.Fatal("inventory disclosure")
 	}
+	var version int
+	if e = db.QueryRow(ctx, "select version from products where id=$1", product).Scan(&version); e != nil {
+		t.Fatal(e)
+	}
+	change := M{"id": product, "version": version, "price": 50000}
+	call(owner, "admin/prices", M{"changes": []M{change, {"id": 900000, "price": 2000, "version": 1}}}, 422)
+	call(owner, "admin/prices", M{"changes": []M{change}}, 200)
+	call(owner, "admin/prices", M{"changes": []M{change}}, 422)
+	if !strings.Contains(call(owner, "admin/history", nil, 200), `"previous":27000`) {
+		t.Fatal("price history")
+	}
+	rule := M{"product": product, "kind": "customer", "customer": buyer, "amount": 30000, "starts": time.Now().Add(-time.Hour), "ends": time.Now().Add(time.Hour)}
+	call(owner, "admin/rules", rule, 200)
+	offer := func(actor, path string) int {
+		var items []struct {
+			ID    int
+			Price int
+		}
+		if e = json.Unmarshal([]byte(call(actor, path, nil, 200)), &items); e != nil {
+			t.Fatal(e)
+		}
+		for _, p := range items {
+			if p.ID == product {
+				return p.Price
+			}
+		}
+		t.Fatal("missing offer")
+		return 0
+	}
+	if offer(buyer, "offers") != 30000 || offer(owner, "offers") != 50000 || offer("", "products") != 50000 {
+		t.Fatal("offer audience")
+	}
+	call(owner, "admin/rules", M{"id": 1}, 200)
+	if offer(buyer, "offers") != 40000 {
+		t.Fatal("reseller discount")
+	}
+	rule["customer"] = ""
+	rule["kind"] = "promo"
+	rule["amount"] = 25000
+	call(owner, "admin/rules", rule, 200)
+	if offer("", "products") != 25000 {
+		t.Fatal("scheduled promo")
+	}
+	if e = db.QueryRow(ctx, "select amount=21600 from orders where id=$1", id).Scan(&ok); e != nil || !ok {
+		t.Fatal("price change altered order", e)
+	}
 	if os.Getenv("ZETA_PROBE") != "" {
 		if _, e = db.Exec(ctx, "update orders set category='J2ME' where id=$1", winner); e != nil {
 			t.Fatal(e)
@@ -374,7 +420,7 @@ func TestMarketplace(t *testing.T) {
 		sessionFlow(t, winner)
 	}
 	if os.Getenv("ZETA_BROWSER") == "1" {
-		browserFlow(t, buyer)
-		browserFlow(t, owner)
+		browserFlow(t, buyer, false)
+		browserFlow(t, owner, false)
 	}
 }
