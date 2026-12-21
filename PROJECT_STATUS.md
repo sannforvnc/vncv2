@@ -32,6 +32,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:c8f03f885ffd491aeac338d9046eb32a1b61d27a4e403590b6ac5489a57dc7fd -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:99e0e8be2acbd69e2fe6464598e042e267d9ec47261b9fcb328aadbe019387e1 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -82,6 +86,10 @@ Urutan berikut: kontrol layanan dan emulator → alokasi dan provisioning → ve
 B14 (P2, marketplace_test.go): checkout kedua memakai versi sebelum stok dipulihkan, gagal 422. Fixture membaca ulang versi; PASSED. Referral sendiri dan pencairan ganda ditolak, koreksi setelah refund dan saldo kurang diuji. Uji desktop -race, 390×844 dan staging rollback PASSED.
 
 011: API persetujuan, perubahan durasi, kekurangan saldo, delapan worker bersamaan dengan satu debit PASSED. Regresi browser 390×844 -race dan restore lokal PASSED. Interaksi tombol otomatis belum diuji.
+
+Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 setelah validasi bearer di /auth/v1/user bila ada faktor terverifikasi. Mock AAL1/2 dan tantangan browser desktop/390×844 PASSED. Pendaftaran QR, pemulihan, rotasi dan faktor pada proyek asli belum diverifikasi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

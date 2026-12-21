@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"github.com/go-chi/chi/v5"
@@ -22,7 +23,12 @@ import (
 type M = map[string]any
 type user struct {
 	ID, Email, Role string
-	EmailConfirmed  string `json:"email_confirmed_at"`
+	Factors         []struct {
+		ID, Status string
+		Type       string `json:"factor_type"`
+	}
+	challenge      string
+	EmailConfirmed string `json:"email_confirmed_at"`
 }
 
 func (u user) admin() bool { return u.Role == "superadmin" || u.Role == "administrator" }
@@ -49,6 +55,28 @@ func authenticate(r *http.Request) (u user, ok bool) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&u) != nil || u.ID == "" || u.EmailConfirmed == "" {
+		return
+	}
+	// Read assurance only after Supabase has verified this exact bearer.
+	for _, f := range u.Factors {
+		if f.Status != "verified" {
+			continue
+		}
+		var claims struct{ AAL, Sub string }
+		parts := strings.Split(strings.TrimPrefix(token, "Bearer "), ".")
+		if len(parts) == 3 {
+			payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+			if err == nil && json.Unmarshal(payload, &claims) == nil && claims.Sub == u.ID && claims.AAL == "aal2" {
+				break
+			}
+		}
+		if f.Type == "totp" {
+			u.challenge = f.ID
+			return
+		}
+		u.challenge = "unsupported"
+	}
+	if u.challenge != "" {
 		return
 	}
 	_, e = db.Exec(r.Context(), "insert into profiles(id,contact) values($1,$2) on conflict(id) do update set contact=excluded.contact where profiles.contact is distinct from excluded.contact", u.ID, u.Email)
@@ -127,6 +155,10 @@ func api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, ok := authenticate(r)
+	if !ok && u.challenge != "" && path == "/api/me" {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Zeta-Factor", u.challenge)
+	}
 	if !ok {
 		http.Error(w, "Masuk dengan akun terverifikasi", 401)
 		return

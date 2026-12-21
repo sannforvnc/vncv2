@@ -1,3 +1,4 @@
+import { Factor } from "./Factor";
 import { Affiliate } from "./Affiliate";
 import { Account } from "./Account";
 import { createRoot } from "react-dom/client";
@@ -76,13 +77,16 @@ export async function api(path: string, data?: unknown) {
     method: data ? "POST" : "GET",
     body: data instanceof FormData ? data : JSON.stringify(data),
   });
+  const factor = res.headers.get("X-Zeta-Factor");
+  if (path === "me" && res.status === 401 && factor) return { factor };
   if (!res.ok) throw Error(await res.text());
   return res.json();
 }
 function App() {
   const [products, setProducts] = useState<Product[]>([]),
     [cat, C] = useState(0),
-    [page, P] = useState(""),
+    [dialog, P] = useState(""),
+    [factor, F] = useState(""),
     [item, I] = useState<Product>(),
     [light, L] = useState(localStorage.theme === "light"),
     [busy, B] = useState(false),
@@ -92,6 +96,7 @@ function App() {
     [query, Q] = useState(""),
     [me, U] = useState<any>(),
     [ready, R] = useState(false);
+  const page = factor ? "TOTP" : dialog;
   const Icon = icons[cat];
   async function run(fn: () => Promise<void>) {
     B(true);
@@ -130,13 +135,22 @@ function App() {
         auth.auth.onAuthStateChange((event, s) => {
           if (event === "PASSWORD_RECOVERY") open("Password baru");
           if (!s) {
+            F("");
             U(null);
             run(refresh);
           } else
             setTimeout(
               () =>
                 run(async () => {
-                  U((await api("me"))[0]);
+                  const profile = await api("me");
+                  if (profile.factor) {
+                    U(null);
+                    F(profile.factor);
+                    setProducts(await api("products"));
+                    return;
+                  }
+                  F("");
+                  U(profile[0]);
                   await refresh();
                 }),
               0,
@@ -147,11 +161,11 @@ function App() {
   }, []);
   useEffect(() => {
     function esc(e: KeyboardEvent) {
-      if (e.key === "Escape") open("");
+      if (e.key === "Escape" && !factor) open("");
     }
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, []);
+  }, [factor]);
   function choose(i: number) {
     C(i);
     Q("");
@@ -176,7 +190,20 @@ function App() {
   const admin = ["administrator", "superadmin"].includes(me?.role);
   const price = (p: Product) => p.price;
   let body: ReactNode;
-  if (page === "Detail" && item)
+  if (page === "TOTP")
+    body = (
+      <Factor
+        client={auth!}
+        challenge={factor}
+        close={(verified) => {
+          F("");
+          open(
+            verified ? (dialog === "Password baru" ? dialog : "Dashboard") : "",
+          );
+        }}
+      />
+    );
+  else if (page === "Detail" && item)
     body = (
       <>
         <h2>{item.title}</h2>
@@ -296,6 +323,7 @@ function App() {
             Admin Control Center
           </button>
         )}
+        <button onClick={() => open("TOTP")}>Verifikasi dua langkah</button>
         <Account key={me.id} />
         <button
           onClick={() =>
@@ -545,7 +573,7 @@ function App() {
         <div
           className="overlay"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) open("");
+            if (!factor && e.target === e.currentTarget) open("");
           }}
         >
           <motion.div
@@ -555,13 +583,15 @@ function App() {
             initial={{ scale: 0.96 }}
             animate={{ scale: 1 }}
           >
-            <button
-              className="close"
-              aria-label="Tutup"
-              onClick={() => open("")}
-            >
-              <X />
-            </button>
+            {!factor && (
+              <button
+                className="close"
+                aria-label="Tutup"
+                onClick={() => open("")}
+              >
+                <X />
+              </button>
+            )}
             {page === "Panduan" ? (
               <>
                 <h2>Panduan belanja</h2>

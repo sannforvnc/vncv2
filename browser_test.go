@@ -19,8 +19,26 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	h.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, M{"key": "public-fixture", "url": "http://" + r.Host}, nil)
 	})
+	session := func(w http.ResponseWriter, token string) {
+		json.NewEncoder(w).Encode(M{"access_token": token, "refresh_token": "fixture", "token_type": "bearer", "expires_in": 3600, "user": M{"id": actor, "email": "test@example.test"}})
+	}
+	h.HandleFunc("/auth/v1/factors/authenticator/challenge", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(M{"id": "first", "type": "totp"})
+	})
+	h.HandleFunc("/auth/v1/factors/authenticator/verify", func(w http.ResponseWriter, r *http.Request) {
+		var data map[string]string
+		if json.NewDecoder(r.Body).Decode(&data) != nil || data["code"] != "123456" || data["challenge_id"] != "first" {
+			http.Error(w, "fixture mismatch", 400)
+			return
+		}
+		session(w, testSession("aal2"))
+	})
 	h.HandleFunc("/auth/v1/token", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(M{"access_token": actor, "refresh_token": "fixture", "token_type": "bearer", "expires_in": 3600, "user": M{"id": actor, "email": "test@example.test"}})
+		if actor == buyer {
+			session(w, testSession("aal1"))
+			return
+		}
+		session(w, actor)
 	})
 	h.Handle("/", http.FileServer(http.Dir("dist")))
 	s := httptest.NewServer(h)
@@ -42,8 +60,15 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	run("click", "form .primary")
 	wait := func(txt string) { t.Helper(); t.Log("waiting", txt); run("wait", "--text", txt) }
 	click := func(txt string) { t.Helper(); run("find", "role", "button", "click", "--name", txt, "--exact") }
-	wait("Dashboard")
-	run("click", ".login")
+	if actor == buyer {
+		wait("Verifikasi kode")
+		run("fill", "input[name=code]", "123456")
+		click("Verifikasi kode")
+		wait("Rp19.000")
+	} else {
+		wait("Dashboard")
+		run("click", ".login")
+	}
 	if actor == buyer {
 		wait("Rp19.000")
 		if touch {

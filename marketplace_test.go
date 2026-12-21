@@ -29,6 +29,11 @@ func TestSignature(t *testing.T) {
 	}
 }
 
+func testSession(level string) string {
+	payload := fmt.Sprintf(`{"sub":%q,"aal":%q}`, buyer, level)
+	return "fixture." + base64.RawURLEncoding.EncodeToString([]byte(payload)) + ".fixture"
+}
+
 type mockAPI struct{}
 
 const owner = "20000000-0000-4000-8000-000000000001"
@@ -38,6 +43,11 @@ func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 	var body string
 	switch r.URL.Host + r.URL.Path {
 	case "mock.test/auth/v1/user":
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if token == testSession("aal1") || token == testSession("aal2") {
+			body = fmt.Sprintf(`{"id":%q,"email":"a@example.test","email_confirmed_at":"2026-01-01","factors":[{"factor_type":"totp","status":"verified","id":"authenticator"}]}`, buyer)
+			break
+		}
 		body = fmt.Sprintf(`{"id":%q,"email":"a@example.test","email_confirmed_at":"2026-01-01"}`, strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 	case "login.microsoftonline.com/" + owner + "/oauth2/v2.0/token":
 		if r.FormValue("grant_type") != "client_credentials" {
@@ -173,6 +183,11 @@ func TestMarketplace(t *testing.T) {
 		}
 		return w.Body.String()
 	}
+	call(testSession("aal1"), "me", nil, 401)
+	call(testSession("aal1"), "orders", nil, 401)
+	call(testSession("aal2"), "me", nil, 200)
+	call(testSession("aal2"), "admin/accounts", nil, 403)
+
 	call(buyer, "admin/products", nil, 403)
 	if !strings.Contains(call(buyer, "me", nil, 200), buyer) {
 		t.Fatal("expected canonical profile UUID")

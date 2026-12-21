@@ -24,6 +24,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:e1b9f809832b4846ab796fc066feef19e496e5c9dbe949771ba83f2a6eebe546 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ccc5fa0ad7e0198ad5ae9fd3be080b9fdfad419e05791cdce5449e5acbffecf3 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -39,6 +43,10 @@
 - 010: referral attribution, commission rules, wallet payout and refund offsets.
 
 - 011: opt-in sandbox subscription renewal from wallet.
+
+Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 setelah validasi bearer di /auth/v1/user bila ada faktor terverifikasi. Mock AAL1/2 dan tantangan browser desktop/390×844 PASSED. Pendaftaran QR, pemulihan, rotasi dan faktor pada proyek asli belum diverifikasi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

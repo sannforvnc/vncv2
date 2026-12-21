@@ -1,5 +1,9 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c95dba48ff40d2ee1dd2d7143dd026b98c8ec8cc30e6337a62aab020be011643 -->
+
 # Kontrol dan batas pengujian
 
 Backend menghubungi Supabase Auth untuk setiap permintaan privat dan memeriksa email terkonfirmasi. Peran berasal dari profiles. RLS menolak akses langsung klien; backend sebagai pemilik skema wajib memfilter pemilik. Otorisasi menggunakan bearer, tanpa cookie sesi bersama. Hanya gunakan origin tepercaya dengan HTTPS. Caddy menolak framing dan MIME sniffing.
@@ -7,3 +11,7 @@ Backend menghubungi Supabase Auth untuk setiap permintaan privat dan memeriksa e
 Kredensial integrasi menggunakan AES-GCM dengan nonce acak dan identitas layanan/versi sebagai data terautentikasi. Kunci induk berasal dari deployment. Jangan menghapus kunci lama atau mengubahnya tanpa migrasi terenkripsi. Akses log, dump dan tabel kontak dibatasi operator. Jangan kirim kata sandi lewat tiket. Klien HTTP membatasi waktu dan menolak redirect. Pengaturan tidak menerima URL provider bebas.
 
 Bukti fungsional: pengujian memastikan pemisahan tiket, izin admin, validasi tanda tangan, penolakan perubahan harga klien, deduplikasi dan rollback saldo. Belum ada audit keamanan penuh. Batas permintaan global belum memberi isolasi per pengguna. MFA, kebijakan lintas subdomain, unggahan, isolasi Docker dan gateway terminal belum tervalidasi. Tahan rilis publik.
+
+Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 setelah validasi bearer di /auth/v1/user bila ada faktor terverifikasi. Mock AAL1/2 dan tantangan browser desktop/390×844 PASSED. Pendaftaran QR, pemulihan, rotasi dan faktor pada proyek asli belum diverifikasi.
+
+<!-- /coderabbit-ai-generated:v1 -->
