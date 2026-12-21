@@ -20,6 +20,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:c08412fc3c9f442aaeb99c8ef468830dd411990fa42669fe02e967482c5701b1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e1b9f809832b4846ab796fc066feef19e496e5c9dbe949771ba83f2a6eebe546 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -33,6 +37,10 @@
 - Memperbaiki halaman kosong saat tab berubah dan status keluar bootstrap ganda. Lihat PROJECT_STATUS.md untuk batas rilis.
 
 - 010: referral attribution, commission rules, wallet payout and refund offsets.
+
+- 011: opt-in sandbox subscription renewal from wallet.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

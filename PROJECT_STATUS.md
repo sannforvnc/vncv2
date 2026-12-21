@@ -28,6 +28,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:e01ca0a6959aa0d05af56bb812537b8713e8b74ea32f0d72a92619bf9df1a993 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c8f03f885ffd491aeac338d9046eb32a1b61d27a4e403590b6ac5489a57dc7fd -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -38,7 +42,7 @@
 | Supabase PostgreSQL, Auth, peran, API, audit | IN_PROGRESS | Stub identitas lokal; OAuth, MFA, sesi lintas domain, RLS aktual BLOCKED |
 | Marketplace VPS, J2ME, Cloud, Hosting, cPanel, Digital | IN_PROGRESS | 29 paket simulasi; listing publik, filter, editor. Belum ada delivery resmi |
 | Harga, kupon, reseller | IN_PROGRESS | Gold dan kupon teruji lokal. Harga massal, penawaran personal, histori dan promo terjadwal diuji. Referral dan komisi sandbox teruji; grosir dan toko belum ada |
-| Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal, refund asli, laba bersih belum ada |
+| Wallet, invoice, refund, renewal, laba | IN_PROGRESS | Saldo, invoice cetak, refund dan renewal manual sandbox PASSED; auto renewal sandbox via API teruji; refund asli, laba bersih belum ada |
 | Fintar | IN_PROGRESS | Mock QRIS, tanda tangan, rekonsiliasi PASSED; sandbox resmi dan refund gateway BLOCKED |
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; alokasi dan provisioning belum ada |
 | Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
@@ -55,7 +59,7 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–010, identitas dan HTTP tiruan; restore 29 paket dan 26 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–011, identitas dan HTTP tiruan; restore 29 paket dan 26 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
@@ -76,6 +80,10 @@ Harga: uji perubahan atomik, versi lama, penawaran personal, diskon level, promo
 Urutan berikut: kontrol layanan dan emulator → alokasi dan provisioning → verifikasi eksternal.
 
 B14 (P2, marketplace_test.go): checkout kedua memakai versi sebelum stok dipulihkan, gagal 422. Fixture membaca ulang versi; PASSED. Referral sendiri dan pencairan ganda ditolak, koreksi setelah refund dan saldo kurang diuji. Uji desktop -race, 390×844 dan staging rollback PASSED.
+
+011: API persetujuan, perubahan durasi, kekurangan saldo, delapan worker bersamaan dengan satu debit PASSED. Regresi browser 390×844 -race dan restore lokal PASSED. Interaksi tombol otomatis belum diuji.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

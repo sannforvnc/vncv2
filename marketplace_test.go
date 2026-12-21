@@ -461,4 +461,42 @@ func TestMarketplace(t *testing.T) {
 		t.Fatal("pending reversal", e)
 	}
 
+	var rate int64
+	if e = db.QueryRow(ctx, "select quote(p,$1) from products p where id=$2", buyer, product).Scan(&rate); e != nil {
+		t.Fatal(e)
+	}
+	auto := M{"order": id, "price": rate, "days": 30, "enabled": true}
+	call(owner, "automatic", auto, 422)
+	call(buyer, "automatic", auto, 200)
+	exec(fmt.Sprintf("update subscriptions set expires=now()+interval '1 hour' where order_id='%s';update products set days=29 where id=%d", id, product))
+	if e = renewDue(ctx); e != nil {
+		t.Fatal(e)
+	}
+	paused := func() {
+		if e = db.QueryRow(ctx, "select agreed_price is null and expires<now()+interval '2 hours' from subscriptions where order_id=$1", id).Scan(&ok); e != nil || !ok {
+			t.Fatal("automatic pause", e)
+		}
+	}
+	paused()
+	exec(fmt.Sprintf("update products set days=30 where id=%d;update wallets set balance=0 where owner_id='%s'", product, buyer))
+	call(buyer, "automatic", auto, 200)
+	if e = renewDue(ctx); e != nil {
+		t.Fatal(e)
+	}
+	paused()
+	exec(fmt.Sprintf("update wallets set balance=%d where owner_id='%s'", rate*2, buyer))
+	call(buyer, "automatic", auto, 200)
+	done := make(chan error, 8)
+	for range 8 {
+		go func() { done <- renewDue(ctx) }()
+	}
+	for range 8 {
+		if e = <-done; e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e = db.QueryRow(ctx, `select balance=$2 and (select expires>now()+interval '30 days' from subscriptions where order_id=$3) from wallets where owner_id=$1`, buyer, rate, id).Scan(&ok); e != nil || !ok {
+		t.Fatal("concurrent renewal", e)
+	}
+	call(buyer, "automatic", M{"order": id, "enabled": false}, 200)
 }

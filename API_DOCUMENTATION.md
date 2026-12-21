@@ -16,6 +16,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:b09e720dcf7f487c4c4a769599ced5140dd686a3613ba143bbba16fb0e93def5 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:caac162eed6687410f661be755af706b56dcae61db40df01098aa4325327a592 -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -46,6 +50,10 @@ JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kega
 Tidak ada endpoint aktivasi pembayaran dari browser, provisioning live atau penarikan saldo.
 
 Checkout accepts optional referral UUID. GET /api/affiliate returns own reporting. GET/POST /api/admin/rates (scope all, product:ID or category:Digital, rate percent, hold days, minimum IDR); GET/POST /api/admin/commissions (order, action approve or pay).
+
+POST /api/automatic {order, enabled, price, days}. Price and duration must match the current eligible quote when enabling. The sandbox worker attempts wallet debit in the final two hours, pausing with notification on changed terms or insufficient funds.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

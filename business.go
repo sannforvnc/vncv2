@@ -96,6 +96,7 @@ func business(r *http.Request, u user) (any, error) {
 		Ticket, Priority         int
 		Enabled                  bool
 		Price                    int64
+		Days                     int
 	}
 	if read(r, &x) != nil {
 		return nil, invalid
@@ -165,6 +166,17 @@ func business(r *http.Request, u user) (any, error) {
 			return nil, e
 		}
 		e = notify(ctx, tx, owner, "Refund dikreditkan ke saldo uji.")
+	case "/api/automatic":
+		if !x.Enabled {
+			e = tx.QueryRow(ctx, `update subscriptions s set agreed_price=null,agreed_days=null from orders o where s.order_id=o.id and o.id=$1 and o.owner_id=$2 returning o.id`, x.Order, u.ID).Scan(&x.Order)
+		} else {
+			e = tx.QueryRow(ctx, `update subscriptions s set agreed_price=$3, agreed_days=$4 from orders o join products p on p.id=o.product
+ where s.order_id=o.id and o.id=$1 and o.owner_id=$2 and o.status='paid' and not o.live and not s.revoked and s.expires>now()
+ and p.status='published' and quote(p,o.owner_id)=$3 and p.days=$4 and $3>=p.floor_price returning o.id`, x.Order, u.ID, x.Price, x.Days).Scan(&x.Order)
+		}
+		detail["enabled"] = x.Enabled
+		detail["price"] = x.Price
+		detail["days"] = x.Days
 	case "/api/renew":
 		var days int
 		var price int64
@@ -176,28 +188,7 @@ func business(r *http.Request, u user) (any, error) {
 		if e != nil || price <= 0 || price != x.Price || len(x.ID) != 36 {
 			return nil, invalid
 		}
-		tag, e2 := tx.Exec(ctx, `insert into orders(id,owner_id,product,title,amount,cost,fee,status,live,kind,parent,days)
- select $1,o.owner_id,p.id,p.title,$2,p.cost,0,'paid',false,'renewal',o.id,$3 from orders o join products p on p.id=o.product where o.id=$4 on conflict do nothing`, x.ID, price, days, x.Order)
-		if e2 != nil {
-			return nil, e2
-		}
-		if tag.RowsAffected() == 0 {
-			var same bool
-			if e = tx.QueryRow(ctx, "select exists(select from orders where id=$1 and parent=$2 and owner_id=$3)", x.ID, x.Order, u.ID).Scan(&same); e != nil || !same {
-				return nil, invalid
-			}
-			return nil, nil
-		}
-		if e = post(ctx, tx, u.ID, x.ID, "renewal", -price); e != nil {
-			return nil, e
-		}
-		if _, e = tx.Exec(ctx, "insert into invoices(order_id) values($1)", x.ID); e != nil {
-			return nil, e
-		}
-		if _, e = tx.Exec(ctx, "update subscriptions set expires=expires+make_interval(days=>$1) where order_id=$2", days, x.Order); e != nil {
-			return nil, e
-		}
-		e = notify(ctx, tx, u.ID, "Masa aktif simulasi diperpanjang.")
+		e = extend(ctx, tx, u.ID, x.Order, x.ID, price, days)
 		detail["renewal"] = x.ID
 	default:
 		return nil, invalid
@@ -209,4 +200,31 @@ func business(r *http.Request, u user) (any, error) {
 		return nil, e
 	}
 	return nil, audit(ctx, tx, u, r.URL.Path, detail)
+}
+
+func extend(ctx context.Context, tx pgx.Tx, owner, parent, id string, price int64, days int) error {
+	var e error
+	tag, e2 := tx.Exec(ctx, `insert into orders(id,owner_id,product,title,amount,cost,fee,status,live,kind,parent,days)
+ select $1,o.owner_id,p.id,p.title,$2,p.cost,0,'paid',false,'renewal',o.id,$3 from orders o join products p on p.id=o.product where o.id=$4 on conflict do nothing`, id, price, days, parent)
+	if e2 != nil {
+		return e2
+	}
+	if tag.RowsAffected() == 0 {
+		var same bool
+		if e = tx.QueryRow(ctx, "select exists(select from orders where id=$1 and parent=$2 and owner_id=$3)", id, parent, owner).Scan(&same); e != nil || !same {
+			return invalid
+		}
+		return nil
+	}
+	if e = post(ctx, tx, owner, id, "renewal", -price); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, "insert into invoices(order_id) values($1)", id); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, "update subscriptions set expires=expires+make_interval(days=>$1) where order_id=$2", days, parent); e != nil {
+		return e
+	}
+	e = notify(ctx, tx, owner, "Masa aktif simulasi diperpanjang.")
+	return e
 }

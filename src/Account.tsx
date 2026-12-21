@@ -16,6 +16,8 @@ type Order = {
   revoked: boolean;
   renewal_price?: number;
   renewal_days: number;
+  agreed_price?: number;
+  agreed_days?: number;
 };
 type RecordItem = {
   body: string;
@@ -152,6 +154,14 @@ export function Account() {
                 }}
               >
                 Perpanjang {o.renewal_days} hari · {rp(o.renewal_price)}
+              </button>
+            )}
+            {!o.revoked && (o.agreed_price || o.renewal_price) && (
+              <button className="outline" disabled={busy} onClick={async () => {
+                if (!o.agreed_price && !confirm("Debit otomatis " + rp(o.renewal_price!) + " dari saldo uji setiap " + o.renewal_days + " hari, hingga 2 jam sebelum berakhir? Jika paket berubah atau saldo kurang, perpanjangan otomatis dihentikan.")) return;
+                await load("automatic", { order:o.id, enabled:!o.agreed_price, price:o.renewal_price, days:o.renewal_days });
+              }}>
+                {o.agreed_price ? "Matikan perpanjangan otomatis · " + rp(o.agreed_price) + " / " + o.agreed_days + " hari" : "Aktifkan perpanjangan otomatis"}
               </button>
             )}
             {o.category === "J2ME" &&

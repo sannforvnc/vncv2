@@ -157,7 +157,7 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
 	case "GET /api/orders":
 		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,
- case when s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days
+ case when s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days,s.agreed_price,s.agreed_days
  from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
  left join products p on p.id=o.product
  where o.owner_id=$1 order by o.created desc`, u.ID)
@@ -194,7 +194,7 @@ func private(r *http.Request, u user) (any, error) {
 		return affiliate(r, u)
 	case "/api/admin/history", "/api/admin/prices", "/api/admin/rules":
 		return prices(r, u)
-	case "/api/admin/accounts", "/api/admin/tickets", "/api/admin/refund", "/api/admin/analytics", "/api/tickets", "/api/notifications", "/api/wallet", "/api/ledger", "/api/renew":
+	case "/api/admin/accounts", "/api/admin/tickets", "/api/admin/refund", "/api/admin/analytics", "/api/tickets", "/api/notifications", "/api/wallet", "/api/ledger", "/api/automatic", "/api/renew":
 		return business(r, u)
 	}
 	if !u.admin() || r.Method != "POST" {
@@ -290,6 +290,7 @@ func main() {
 	go worker(ctx)
 	go mailWorker(ctx)
 	go providerWorker(ctx)
+	go renewalWorker(ctx)
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID, middleware.Recoverer)
 	limit := rate.NewLimiter(80, 160)

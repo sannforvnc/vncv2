@@ -20,6 +20,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:3b92aada2866732a6068becff1622ceb313ac97d2ade5e065015ea6ee62d6fc9 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:21d731e4cc013bd808797e0f107bf424dfb14721ea6d21af04f67e4849f49a01 -->
+
 # Skema PostgreSQL
 
 Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memakai satu transaksi, advisory lock, dan zeta.schema_versions berisi SHA-256. Versi terdahulu tidak boleh diedit. Tiap migrasi harus bernama tiga digit dengan baris begin; dan commit; sendiri. Jangan jalankan SQL individual setelah memakai runner.
@@ -35,11 +39,14 @@ Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memak
 | 007 | merchant_ref acak untuk transaksi baru dan indeks pemulihan mapping hilang |
 | 008 | orders.category, games, emulator_sessions, foreign key gabungan game/pemilik, izin publikasi J2ME bila runtime siap. |
 | 009 | price_rules, price_history, trigger pencatat harga dan fungsi quote untuk harga pelanggan dan perpanjangan. |
+| 010 | profiles referral, orders attribution, commission_rules, commissions, commission_debts and wallet transaction kinds. |
+| 011 | Persetujuan harga dan hari pada subscriptions, indeks waktu jatuh tempo. |
 
 Skema lama tanpa schema_versions: simpan backup. Cocokkan skema dan riwayat SQL di salinan, jalankan hanya file yang belum diterapkan memakai psql -X -v ON_ERROR_STOP=1 -f migrations/NNN.sql. Runner tidak mengadopsi skema lama otomatis. Jangan mengulang 002.
 
 Kunci unik: satu invoice dan subscription per order, satu peristiwa per ID gateway, satu mutasi per jenis per order. RLS tanpa kebijakan akses klien langsung. Pemilik skema menjalankan backend dan bertanggung jawab atas penyaringan owner_id.
-| 010 | profiles referral, orders attribution, commission_rules, commissions, commission_debts and wallet transaction kinds. |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
