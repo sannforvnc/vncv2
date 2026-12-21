@@ -9,6 +9,7 @@ const tabs = {
   domains: "Domain",
   email: "Antrean email",
   accounts: "Provider",
+  capacity: "Alokasi",
   analytics: "Analitik sandbox",
   tickets: "Dukungan",
   products: "Produk & Harga",
@@ -402,6 +403,17 @@ export function Admin({
           </button>
         </form>
       )}
+      {tab === "capacity" && (
+        <>
+          <p>
+            Uji internal DigitalOcean · sistem memilih akun yang memenuhi syarat
+            berdasarkan prioritas, biaya, dan slot. Tidak membuat server.
+          </p>
+          <button className="outline" disabled={busy} onClick={() => load()}>
+            Perbarui alokasi
+          </button>
+        </>
+      )}
       {tab === "domains" && (
         <button className="outline" disabled={busy} onClick={() => load()}>
           Perbarui status · cache 60 detik
@@ -487,7 +499,7 @@ export function Admin({
                     ? new Date(row.webhook).toLocaleString("id-ID")
                     : "Belum diterima"}
                 </p>
-                {["provider", "email", "checkout"].map((w) => {
+                {["provider", "email", "checkout", "renewal"].map((w) => {
                   const worker = row.workers?.find(
                     (r: { worker: string }) => r.worker === w,
                   );
@@ -526,6 +538,74 @@ export function Admin({
                     >
                       Coba lagi
                     </button>
+                  ))}
+              </>
+            ) : tab === "capacity" ? (
+              <>
+                <b>
+                  {row.service} ·{" "}
+                  {row.region_filter || "Pilih wilayah di Provider"}
+                </b>
+                <p>
+                  Slot uji: {row.available} tersedia · {row.reserved} ditahan
+                </p>
+                {!row.plans && <p>Daftar paket belum terverifikasi</p>}
+                {row.holds?.map((h: any) => (
+                  <div key={h.id}>
+                    {h.region} · {h.plan} · {h.image} · hingga{" "}
+                    {new Date(h.expires).toLocaleTimeString("id-ID")}
+                    {superadmin && (
+                      <button
+                        disabled={busy}
+                        onClick={() => load("capacity", { id: h.id })}
+                      >
+                        Lepas reservasi
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {row.plans
+                  ?.filter((p: any) => p.Regions?.includes(row.region_filter))
+                  .map((p: any) => (
+                    <details key={p.Slug}>
+                      <summary>
+                        {p.Slug} · {p.VCPUs} vCPU · {p.Memory} MB · {p.Disk} GB
+                      </summary>
+                      <p>
+                        {p.Transfer} TB · biaya API USD {p.price_monthly}/bulan
+                      </p>
+                      {superadmin && row.available > 0 && (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const image = new FormData(e.currentTarget).get(
+                              "image",
+                            );
+                            load("capacity", {
+                              id: crypto.randomUUID(),
+                              region: row.region_filter,
+                              plan: p.Slug,
+                              image,
+                            });
+                          }}
+                        >
+                          <select name="image" required>
+                            {row.images
+                              ?.filter(
+                                (i: any) =>
+                                  i.Regions?.includes(row.region_filter) &&
+                                  i.min_disk_size <= p.Disk,
+                              )
+                              .map((i: any) => (
+                                <option key={i.Slug}>{i.Slug}</option>
+                              ))}
+                          </select>
+                          <button className="outline" disabled={busy}>
+                            Uji reservasi 5 menit
+                          </button>
+                        </form>
+                      )}
+                    </details>
                   ))}
               </>
             ) : tab === "accounts" ? (
@@ -573,10 +653,59 @@ export function Admin({
                         load("accounts", {
                           service: row.service,
                           priority: Number(f.get("priority")),
+                          ...(f.has("region")
+                            ? {
+                                region: f.get("region"),
+                                limit: Number(f.get("limit")),
+                                safety: Number(f.get("safety")),
+                              }
+                            : {}),
                           enabled: f.has("enabled"),
                         });
                       }}
                     >
+                      {row.service.startsWith("DigitalOcean:") && (
+                        <>
+                          <label>
+                            Wilayah alokasi uji
+                            <select
+                              name="region"
+                              defaultValue={row.region_filter}
+                            >
+                              <option value="">Nonaktif</option>
+                              {Array.from(
+                                new Set<string>(
+                                  row.inventory.plans?.flatMap(
+                                    (p: any) => p.Regions ?? [],
+                                  ),
+                                ),
+                              ).map((region) => (
+                                <option key={region}>{region}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            Batas reservasi
+                            <input
+                              name="limit"
+                              type="number"
+                              min="0"
+                              defaultValue={row.allocation_limit}
+                              required
+                            />
+                          </label>
+                          <label>
+                            Cadangan slot
+                            <input
+                              name="safety"
+                              type="number"
+                              min="0"
+                              defaultValue={row.safety}
+                              required
+                            />
+                          </label>
+                        </>
+                      )}
                       <label>
                         Prioritas
                         <input

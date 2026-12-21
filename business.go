@@ -94,6 +94,8 @@ func business(r *http.Request, u user) (any, error) {
 	var x struct {
 		Order, ID, Body, Service string
 		Ticket, Priority         int
+		Limit, Safety            *int
+		Region                   *string
 		Enabled                  bool
 		Price                    int64
 		Days                     int
@@ -121,8 +123,8 @@ func business(r *http.Request, u user) (any, error) {
 		if u.Role != "superadmin" {
 			return nil, invalid
 		}
-		detail = M{"service": x.Service, "enabled": x.Enabled, "priority": x.Priority}
-		e = tx.QueryRow(ctx, "update provider_accounts set enabled=$1,priority=$2 where service=$3 returning service", x.Enabled, x.Priority, x.Service).Scan(&x.Service)
+		detail = M{"service": x.Service, "enabled": x.Enabled, "priority": x.Priority, "limit": x.Limit, "safety": x.Safety, "region": x.Region}
+		e = tx.QueryRow(ctx, "update provider_accounts set enabled=$1,priority=$2,allocation_limit=coalesce($4,allocation_limit),safety=coalesce($5,safety),region_filter=coalesce($6,region_filter) where service=$3 returning service", x.Enabled, x.Priority, x.Service, x.Limit, x.Safety, x.Region).Scan(&x.Service)
 	case "/api/admin/refund":
 		if !u.admin() {
 			return nil, invalid

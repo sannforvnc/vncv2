@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -75,6 +76,8 @@ func (ocean) Inventory(ctx context.Context, c config) (M, error) {
 	var a struct {
 		Account struct {
 			Limit  *int `json:"droplet_limit"`
+			UUID   string
+			Team   struct{ UUID string }
 			Status string
 		}
 	}
@@ -83,7 +86,16 @@ func (ocean) Inventory(ctx context.Context, c config) (M, error) {
 	if request(ctx, base+"account", key, "", nil, &a) != nil || a.Account.Status != "active" || request(ctx, base+"droplets?per_page=1", key, "", nil, &d) != nil || d.Meta.Total == nil || a.Account.Limit == nil || *a.Account.Limit < 0 || *d.Meta.Total < 0 {
 		return nil, invalid
 	}
-	return M{"limit": a.Account.Limit, "used": *d.Meta.Total, "slots": max(0, *a.Account.Limit-*d.Meta.Total)}, nil
+	info := M{"limit": a.Account.Limit, "used": *d.Meta.Total, "slots": max(0, *a.Account.Limit-*d.Meta.Total)}
+	scope := a.Account.Team.UUID
+	if scope == "" {
+		scope = a.Account.UUID
+	}
+	if scope != "" {
+		info["scope"] = fmt.Sprintf("%x", sha256.Sum256([]byte(scope)))
+		catalog(ctx, key, info)
+	}
+	return info, nil
 }
 func configure(r *http.Request, u user) error {
 	ctx := r.Context()

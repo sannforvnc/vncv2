@@ -82,7 +82,11 @@ func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 	case "api.upcloud.com/1.3/account":
 		body = `{"account":{"credits":20.5,"resource_limits":{"cores":8}}}`
 	case "api.digitalocean.com/v2/account":
-		body = `{"account":{"droplet_limit":10,"status":"active"}}`
+		body = fmt.Sprintf(`{"account":{"droplet_limit":10,"status":"active","uuid":%q}}`, r.Header.Get("Authorization"))
+	case "api.digitalocean.com/v2/sizes":
+		body = `{"sizes":[{"slug":"small","price_monthly":6,"vcpus":1,"memory":1024,"disk":25,"available":true,"regions":["sgp1"]}],"meta":{"total":1}}`
+	case "api.digitalocean.com/v2/images":
+		body = `{"images":[{"slug":"linux","public":true,"min_disk_size":12,"regions":["sgp1"],"status":"available"}],"meta":{"total":1}}`
 	case "api.digitalocean.com/v2/droplets":
 		body = `{"meta":{"total":4}}`
 	case "api.smtp2go.com/v3/email/send":
@@ -193,8 +197,31 @@ func TestMarketplace(t *testing.T) {
 		t.Fatal("expected canonical profile UUID")
 	}
 	for _, account := range []string{"a", "b"} {
-		call(owner, "admin/settings", M{"service": "DigitalOcean", "account": account, "key": "mock-ocean"}, 200)
+		call(owner, "admin/settings", M{"service": "DigitalOcean", "account": account, "key": "mock-ocean" + account}, 200)
 	}
+	trial := M{"id": "50000000-0000-4000-8000-000000000001", "plan": "small", "region": "sgp1", "image": "linux"}
+	call(buyer, "admin/capacity", nil, 403)
+	call(owner, "admin/capacity", trial, 422)
+	for n, account := range []string{"a", "b"} {
+		call(owner, "admin/accounts", M{"service": "DigitalOcean:" + account, "priority": n, "enabled": true, "region": "sgp1", "limit": 2, "safety": 5}, 200)
+	}
+	trial["image"] = "unavailable"
+	call(owner, "admin/capacity", trial, 422)
+	trial["image"] = "linux"
+	for range 2 {
+		if !strings.Contains(call(owner, "admin/capacity", trial, 200), "DigitalOcean:a") {
+			t.Fatal("preferred account")
+		}
+	}
+	checkCapacity(t)
+	call(owner, "admin/capacity", M{"id": trial["id"]}, 200)
+	exec("update resource_reservations set created=now()-interval '2 hours', expires=now()-interval '1 hour'")
+	exec("update provider_accounts set synced=now()-interval '11 minutes'")
+	trial["id"] = "50000000-0000-4000-8000-000000000002"
+	call(owner, "admin/capacity", trial, 422)
+	exec("update provider_accounts set synced=now()")
+	call(owner, "admin/capacity", trial, 200)
+	call(owner, "admin/capacity", M{"id": trial["id"]}, 200)
 	call(owner, "admin/settings", M{"service": "Fintar", "key": "ft_test_mock", "secret": "synthetic-signing-secret"}, 200)
 	p := M{"category": "Digital", "title": "Test", "price": 30000, "cost": 15000, "floor_price": 20000, "stock": 1, "days": 30, "status": "published"}
 	call(owner, "admin/product", p, 200)
@@ -515,4 +542,39 @@ func TestMarketplace(t *testing.T) {
 		t.Fatal("concurrent renewal", e)
 	}
 	call(buyer, "automatic", M{"order": id, "enabled": false}, 200)
+	call(owner, "admin/settings", M{"service": "DigitalOcean", "account": "b", "key": "mock-oceana"}, 200)
+	exec("update resource_reservations set released=now() where service='DigitalOcean:b'")
+	call(owner, "admin/capacity", M{"id": "50000000-0000-4000-8000-000000000009", "plan": "small", "region": "sgp1", "image": "linux"}, 422)
+	call(owner, "admin/settings", M{"service": "DigitalOcean", "account": "b", "key": "mock-oceanb"}, 200)
+
+}
+
+func checkCapacity(t *testing.T) {
+	ctx := t.Context()
+	results := make(chan error, 12)
+	for n := range 12 {
+		go func() {
+			tx, e := db.Begin(ctx)
+			if e == nil {
+				defer tx.Rollback(ctx)
+				_, e = reserve(ctx, tx, user{ID: owner}, hold{ID: fmt.Sprintf("51000000-0000-4000-8000-%012d", n), Region: "sgp1", Plan: "small", Image: "linux"})
+				if e == nil {
+					e = tx.Commit(ctx)
+				}
+			}
+			results <- e
+		}()
+	}
+	total := 0
+	for range 12 {
+		e := <-results
+		if e == nil {
+			total++
+		} else if e != invalid {
+			t.Fatal(e)
+		}
+	}
+	if total != 1 {
+		t.Fatal("one remaining slot", total)
+	}
 }

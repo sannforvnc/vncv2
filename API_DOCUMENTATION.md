@@ -24,6 +24,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:06d7992298e7459f64b20511e8dbcf5899e1d67738197e321b857c368fae1e2a -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b8cfced8c42ec97b6aac55bef3aa968848112c036869babac49a4d73474fe5fe -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -58,6 +62,10 @@ Checkout accepts optional referral UUID. GET /api/affiliate returns own reportin
 POST /api/automatic {order, enabled, price, days}. Price and duration must match the current eligible quote when enabling. The sandbox worker attempts wallet debit in the final two hours, pausing with notification on changed terms or insufficient funds.
 
 GET /api/admin/domains: six fixed hostnames, DNS resolution, HTTPS verification, certificate expiration, time and database probe. Read only; one minute cache.
+
+GET admin/capacity: DigitalOcean trial capacity and active holds. Superadmin POST admin/accounts adds optional region, limit and safety. POST admin/capacity with id UUID, region, plan and image to hold one slot for five minutes, id alone to release. Internal sandbox reservations only.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
