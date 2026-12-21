@@ -4,6 +4,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:37366e4f7b46ac774c74da6d731ed1cc7fb407ef108710d8a95d8fcd398d0082 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bfd2b1cad7640c7f7424bb0988b23b00e898c2ac4b22894d8394d854c3d7f9c1 -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -13,6 +17,9 @@ JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kega
 | GET health, config, products | Publik: ping DB, URL dan publishable key, paket simulasi/publik tanpa modal |
 | POST webhook | Header Fintar-Signature-V1 dan raw body dari Fintar |
 | GET me, orders, wallet, ledger, notifications, tickets | Profil sendiri, riwayat termasuk invoice dan masa aktif, saldo, mutasi, notifikasi, tiket |
+| GET/POST games | Daftar milik sendiri atau multipart title, jar ≤4 MiB dan jad opsional ≤64 KiB, maksimal 10 arsip, langganan J2ME aktif |
+| POST play | order dan action start (tambahkan game), stop, atau connect untuk cookie tiket HttpOnly 20 detik |
+| GET display | Upgrade WebSocket noVNC, origin sama dan tiket sekali pakai |
 | POST apply, tickets | Objek kosong untuk pengajuan reseller atau body teks tiket |
 | POST checkout | id UUID, name, product, version, coupon opsional; alternatif topup dalam IDR tanpa product. Respons url |
 | POST renew | id UUID operasi, order UUID induk, price untuk konfirmasi harga server |
@@ -25,5 +32,7 @@ JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kega
 | GET/POST admin/email | Superadmin: 100 pekerjaan terakhir, POST id untuk retry notifikasi gagal |
 
 Tidak ada endpoint aktivasi pembayaran dari browser, provisioning live atau penarikan saldo.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->

@@ -1,0 +1,6 @@
+MIDlet-Name: ZetaProbe
+MIDlet-Vendor: ZetaCloud
+MIDlet-Version: 1.0.0
+MIDlet-1: ZetaProbe,,Probe
+MicroEdition-Profile: MIDP-2.0
+MicroEdition-Configuration: CLDC-1.1

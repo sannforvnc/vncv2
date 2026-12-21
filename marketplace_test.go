@@ -171,6 +171,9 @@ func TestMarketplace(t *testing.T) {
 		return w.Body.String()
 	}
 	call(buyer, "admin/products", nil, 403)
+	if !strings.Contains(call(buyer, "me", nil, 200), buyer) {
+		t.Fatal("expected canonical profile UUID")
+	}
 	for _, account := range []string{"a", "b"} {
 		call(owner, "admin/settings", M{"service": "DigitalOcean", "account": account, "key": "mock-ocean"}, 200)
 	}
@@ -363,6 +366,12 @@ func TestMarketplace(t *testing.T) {
 	}
 	if strings.Contains(accounts, "redact@") || strings.Contains(accounts, "fixture-only") {
 		t.Fatal("inventory disclosure")
+	}
+	if os.Getenv("ZETA_PROBE") != "" {
+		if _, e = db.Exec(ctx, "update orders set category='J2ME' where id=$1", winner); e != nil {
+			t.Fatal(e)
+		}
+		sessionFlow(t, winner)
 	}
 	if os.Getenv("ZETA_BROWSER") == "1" {
 		browserFlow(t, buyer)

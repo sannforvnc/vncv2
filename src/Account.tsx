@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { api, rp } from "./main";
 import { Wallet, Receipt, Headphones, Bell, RefreshCw } from "lucide-react";
+const Player = lazy(() => import("./Player"));
 type Order = {
+  category: string;
   id: string;
   title: string;
   amount: number;
@@ -31,6 +33,7 @@ const sections = [
 ] as const;
 const date = (s: string) => new Date(s).toLocaleString("id-ID");
 export function Account() {
+  const [playing, Play] = useState("");
   const [tab, T] = useState(0),
     [orders, O] = useState<Order[]>([]),
     [balance, B] = useState<number>(),
@@ -61,6 +64,12 @@ export function Account() {
     R([]);
     load();
   }, [tab]);
+  if (playing)
+    return (
+      <Suspense fallback={<p>Memuat…</p>}>
+        <Player order={playing} back={() => Play("")} />
+      </Suspense>
+    );
   if (invoice)
     return (
       <section className="receipt">
@@ -145,6 +154,15 @@ export function Account() {
                 Perpanjang {o.renewal_days} hari · {rp(o.renewal_price)}
               </button>
             )}
+            {o.category === "J2ME" &&
+              o.status === "paid" &&
+              o.expires &&
+              !o.revoked &&
+              Date.parse(o.expires) > Date.now() && (
+                <button className="primary" onClick={() => Play(o.id)}>
+                  Buka emulator
+                </button>
+              )}
             {o.number && (
               <button onClick={() => I(o)}>Invoice #{o.number}</button>
             )}

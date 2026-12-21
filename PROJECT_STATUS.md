@@ -16,6 +16,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:c813ec533377d623217bbc00afc02d79a8301688cf67ca8dddd7b68395ba397b -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f20c58470c282ba7b0320f27a88db12f5b938a357ce72e1db50f6b7dafde6cd3 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -31,7 +35,7 @@
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; alokasi dan provisioning belum ada |
 | Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
 | VPS, SSH, WebSocket | NOT_STARTED | Manajemen, konsol, kredensial, otorisasi dan tes |
-| JAR/JAD, Docker FreeJ2ME, RMS, noVNC | NOT_STARTED | Sesi, backup, kontrol sentuh, uji Android/iOS |
+| JAR/JAD, Docker FreeJ2ME, RMS, noVNC | IN_PROGRESS | Unggah JAR, JAD metadata, volume RMS, tiket WebSocket, noVNC, tombol virtual. Probe terisolasi PASSED; sesi dengan cgroup BLOCKED, backup RMS dan perangkat fisik belum diuji |
 | Hosting dan lisensi | NOT_STARTED | Deployment, situs, database, TLS, batas, suspend, backup, reseller resmi |
 | Dashboard pelanggan, riwayat, tiket, notifikasi | IN_PROGRESS | Tiket, notifikasi, saldo dan invoice Chromium mock PASSED; layanan nyata belum ada |
 | Admin, produk, user, pengaturan integrasi | IN_PROGRESS | Monitoring, analitik, keamanan, domain, rotasi belum lengkap |
@@ -43,7 +47,7 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–007, identitas dan HTTP tiruan; restore 29 paket dan 19 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–008, identitas dan HTTP tiruan; restore 29 paket dan 21 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
@@ -53,7 +57,13 @@ B06 (P1, payment.go): webhook hilang menahan stok. Worker membaca transaksi pend
 
 B08 (P1, payment.go): ID gateway hilang sesudah koneksi terputus. Pencarian memakai external_id dan merchant_ref UUID backend, nominal dan mode. Uji pemulihan mock PASSED. Pesanan lama tanpa referensi tetap perlu ditinjau.
 
+B09 (P1, main.go): pgx mengirim UUID sebagai array sehingga aksi dari UI gagal 422. Konversi terpusat ke UUID teks, tes API dan koneksi browser PASSED. B10 (P1, scripts/build-emulator.sh): mode file startup menolak UID non-root. Build kini menetapkan mode baca; probe PASSED. B11 (P2, scripts/test-session.sh dan emulator/fixture/Probe.java): mount privat gagal, tar mencoba mengubah pemilik, lalu visibilitas metode fixture tidak cocok. Gunakan tar stdin tanpa chown dan metode public; kompilasi ulang PASSED.
+
+Gerbang sesi pelanggan BLOCKED: Docker tidak mendapat delegasi pids.max. Runtime tidak diaktifkan di Preview. Probe khusus dari sumber sendiri memakai kontainer tanpa jaringan, UID non-root dan ulimit. Bukti: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-session.sh pada Chromium 390×844 dan 844×390 (lanskap dengan Go race detector), verifikasi perubahan warna untuk tekan/lepas, cancel dan blur, replay tiket ditolak. Bukan tes fisik.
+
 Urutan berikut: kontrol layanan dan emulator → alokasi dan provisioning → verifikasi eksternal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

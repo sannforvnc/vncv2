@@ -1,0 +1,10 @@
+begin;
+set local search_path=zeta,public;
+alter table products drop constraint products_check1;
+alter table products add constraint publishable check(status!='published' or (category in ('Digital','Cloud','cPanel','J2ME') and price is not null and cost is not null and floor_price is not null and price>=floor_price));
+alter table orders add column category text;
+create table games(id uuid default gen_random_uuid() primary key,owner_id uuid not null references profiles,title text not null,jar bytea not null check(octet_length(jar)<=4194304),jad text,unique(owner_id,id));
+create table emulator_sessions(order_id uuid primary key references subscriptions,owner_id uuid not null references profiles,game uuid not null,started timestamptz not null default now(),ticket bytea unique,ticket_until timestamptz,foreign key(owner_id,game) references games(owner_id,id),unique(owner_id,game));
+alter table games enable row level security;
+alter table emulator_sessions enable row level security;
+commit;

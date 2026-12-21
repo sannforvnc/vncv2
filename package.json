@@ -7,8 +7,10 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@novnc/novnc": "^1.7.0",
     "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/novnc__novnc": "^1.7.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "framer-motion": "^15.0.3",

@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -45,6 +47,45 @@ func browserFlow(t *testing.T, actor string) {
 	run("click", ".login")
 	if actor == buyer {
 		wait("Rp19.000")
+		if os.Getenv("ZETA_TOUCH") == "1" {
+			click("Buka emulator")
+			wait("Hubungkan ulang")
+			click("Hubungkan ulang")
+			wait("Terhubung")
+			run("wait", ".screen canvas")
+			run("wait", "900")
+			const pixel = `document.querySelector(".screen canvas").getContext("2d").getImageData(40,90,1,1).data.slice(0,3).join(",")`
+			color := func() string { return run("eval", pixel) }
+			before := color()
+			t.Log("MIDlet idle", before)
+			press := func(label, event string, id int) {
+				run("eval", fmt.Sprintf(`Array.from(document.querySelectorAll(".pads button")).find(b=>b.innerText===%q).dispatchEvent(new PointerEvent(%q,{bubbles:true,pointerId:%d,pointerType:"touch"}))`, label, event, id))
+			}
+			press("OK", "pointerdown", 1)
+			run("wait", "350")
+			down := color()
+			press("OK", "pointerup", 1)
+			run("wait", "350")
+			after := color()
+			if down == before || after != before {
+				t.Fatalf("no game response: idle %s down %s released %s", before, down, after)
+			}
+			press("OK", "pointerdown", 2)
+			press("↑", "pointerdown", 3)
+			press("↑", "pointercancel", 3)
+			run("wait", "350")
+			if color() != before {
+				t.Fatal("cancel did not release")
+			}
+			press("OK", "pointerdown", 4)
+			run("eval", "window.dispatchEvent(new Event('blur'))")
+			run("wait", "350")
+			if color() != before {
+				t.Fatal("blur did not release")
+			}
+			click("Kembali ke pesanan")
+			wait("Invoice #1")
+		}
 		click("Invoice #1")
 		wait("Rp21.600")
 		click("Kembali")

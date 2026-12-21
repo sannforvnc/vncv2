@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
 	"log/slog"
@@ -61,7 +62,15 @@ func rows(ctx context.Context, q string, args ...any) (any, error) {
 	if e != nil {
 		return nil, e
 	}
-	return pgx.CollectRows(rs, pgx.RowToMap)
+	return pgx.CollectRows(rs, func(r pgx.CollectableRow) (M, error) {
+		row, e := pgx.RowToMap(r)
+		for k, v := range row {
+			if id, ok := v.([16]byte); ok {
+				row[k] = pgtype.UUID{Bytes: id, Valid: true}.String()
+			}
+		}
+		return row, e
+	})
 }
 
 var invalid = errors.New("invalid")
@@ -91,7 +100,15 @@ func api(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	path := r.URL.Path
 	w.Header().Set("Cache-Control", "no-store")
-	r.Body = http.MaxBytesReader(w, r.Body, 65536)
+	if path == "/api/display" && r.Method == "GET" {
+		display(w, r)
+		return
+	}
+	if path == "/api/games" && r.Method == "POST" {
+		r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
+	} else {
+		r.Body = http.MaxBytesReader(w, r.Body, 65536)
+	}
 	if path == "/api/health" {
 		reply(w, M{"database": "ok"}, db.Ping(ctx))
 		return
@@ -101,7 +118,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if path == "/api/products" {
-		v, e := rows(ctx, "select id,category,title,description,cpu,ram,days,price,status,stock,version from products where status in ('simulation','published') order by id")
+		v, e := rows(ctx, "select id,category,title,description,cpu,ram,days,price,status,stock,version from products where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled)
 		reply(w, v, e)
 		return
 	}
@@ -118,6 +135,10 @@ func api(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Akses ditolak", 403)
 		return
 	}
+	if path == "/api/play" && r.Method == "POST" {
+		reply(w, nil, play(w, r, u))
+		return
+	}
 	v, e := private(r, u)
 	reply(w, v, e)
 }
@@ -126,10 +147,14 @@ func private(r *http.Request, u user) (any, error) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/admin/email", "POST /api/admin/email":
 		return emailAdmin(r, u)
+	case "POST /api/games":
+		return nil, upload(r, u)
+	case "GET /api/games":
+		return rows(ctx, "select id,title from games where owner_id=$1 order by title", u.ID)
 	case "GET /api/me":
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
 	case "GET /api/orders":
-		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,i.number,i.issued,s.expires,s.revoked,
+		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,
  case when s.expires>now() and not s.revoked and p.status='published' and p.price-p.price*coalesce(l.discount,0)/100>=p.floor_price then p.price-p.price*coalesce(l.discount,0)/100 end renewal_price,p.days renewal_days
  from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
  left join products p on p.id=o.product join profiles a on a.id=o.owner_id left join levels l on l.name=a.level
@@ -187,6 +212,9 @@ func private(r *http.Request, u user) (any, error) {
 		}
 		args := []any{p.Title, p.Category, p.Description, p.CPU, p.RAM, p.Days, p.Stock, p.Status, p.Price, p.Cost, p.Floor_price}
 		q := "insert into products(title,category,description,cpu,ram,days,stock,status,price,cost,floor_price) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"
+		if p.Category == "J2ME" && p.Status == "published" && (!emulatorEnabled || docker(ctx, nil, "image", "inspect", emulatorImage) != nil) {
+			return nil, invalid
+		}
 		if p.ID != 0 {
 			q = "update products set (title,category,description,cpu,ram,days,stock,status,price,cost,floor_price,version)=($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,version+1) where id=$12 and version=$13"
 			args = append(args, p.ID, p.Version)
@@ -249,6 +277,10 @@ func main() {
 		panic("database unavailable")
 	}
 	defer db.Close()
+	if emulatorEnabled && !runtimeReady(ctx) {
+		emulatorEnabled = false
+		slog.Error("J2ME disabled: image or cgroup limits unavailable")
+	}
 	go worker(ctx)
 	go mailWorker(ctx)
 	go providerWorker(ctx)

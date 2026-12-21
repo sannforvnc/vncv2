@@ -12,6 +12,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:88ecc1814939eb7e572996af3264f01ea08607567ce4d0bbe23e6e3bc0597253 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:289ee6ec2573e8bfdbb880d27287a415e35d1358695c706cf9eb6b60cc27a6c8 -->
+
 # ZetaCloud — marketplace sandbox
 
 This is an incomplete development build. Keep it private. No live payments or automatic service delivery. Product simulations are visible and cannot be purchased.
@@ -21,7 +25,7 @@ This is an incomplete development build. Keep it private. No live payments or au
 Use Go 1.26.8, Node 24, npm and PostgreSQL (tested on 18.7). The Go binary serves dist and the same-origin API on loopback port 8080. Run commands from the checkout.
 
 1. Use a fresh Supabase project. Keep zeta out of exposed schemas. Set standard PostgreSQL connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGSSLMODE=verify-full, PGSSLROOTCERT, protected PGPASSFILE). Use a dedicated owner of zeta with permission to reference auth.users. Policies deny direct client access; the backend runs as schema owner, so API ownership checks are essential. For a disposable catalog preview only, create a local database and run `create schema auth; create table auth.users(id uuid primary key);` instead of using Supabase.
-2. Back up existing databases before changes. For a new installation run `scripts/migrate.sh` (001–007). Only apply pending migrations to an existing database after backup. The runner refuses legacy schemas without a checksum ledger; see DATABASE_SCHEMA.md. All launch prices are simulations.
+2. Back up existing databases before changes. For a new installation run `scripts/migrate.sh` (001–008). Only apply pending migrations to an existing database after backup. The runner refuses legacy schemas without a checksum ledger; see DATABASE_SCHEMA.md. All launch prices are simulations.
 3. Inject variables named in .env.example through your secret manager (no automatic dotenv loading). DATABASE_URL is a pgx connection to the same database. Use an HTTPS SUPABASE_URL and sb_publishable_ key only. Never provide a service key to the browser. MASTER_KEY_BASE64 is a separate random 32-byte key encoded as standard base64. Preserve this key separately; changing it without re-encryption makes prior settings unreadable. Without Supabase settings only public catalog browsing works.
 4. Run `npm ci`, `npm run build`, `go build .`, then `./zetacloud`. Run `scripts/health-check.sh`. Caddyfile is a locally tested reverse proxy example. All hosts currently serve the same app. Do not point production DNS at this build.
 5. For private testing, enable confirmed email and the Google/GitHub providers in Supabase, restrict allowed redirects to the exact test origin and use the Supabase project callback with each OAuth provider. Sign in once to initialize the profile. Verify the intended owner independently, then use a privileged database connection and run `scripts/bootstrap-admin.sh VERIFIED_USER_UUID`. Sign in again. Dashboard → Admin Control Center exposes products, prices, reseller approvals, vouchers, orders, audit and settings.
@@ -37,12 +41,14 @@ Use a trusted host with GnuPG and pg_dump matching the server. Set PG connection
 - [ ] Real Supabase login, recovery, MFA, cross-origin session handoff, authorization review, storage and Realtime.
 - [ ] Full admin settings lifecycle, secure rotation and rollback, roles, monitoring, threaded ticket conversations and notification preferences.
 - [ ] Full lifecycle for eight inventory adapters, catalog synchronization, transactional resource allocator, VPS lifecycle, SSH gateway.
-- [ ] Docker FreeJ2ME and noVNC including physical Android and iOS input and disconnect tests.
+- [ ] Validate production Docker resource limits, RMS restore and noVNC including physical Android and iOS input and disconnect tests.
 - [ ] Authorized resource inventory, automated hosting, license distributor integration and fulfillment recovery.
 - [ ] Live gateway validation, reconciliation, live invoice/settlement and refund reconciliation, SMTP2GO delivery verification.
 - [ ] Full pricing rules, reseller stores, commissions, referrals, costs and financial reporting.
 - [ ] Security, concurrency, load, end-to-end and disaster recovery acceptance suites.
 - [ ] Ubuntu installer, updates, rollback, uninstall, all six domain routes, TLS, production backup drills.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

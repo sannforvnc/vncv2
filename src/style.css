@@ -373,3 +373,55 @@ form {
     color: black;
   }
 }
+.console {
+  background: var(--bg);
+  padding: 8px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.console:fullscreen {
+  overflow: auto;
+  display: grid;
+  align-items: center;
+}
+.screen {
+  height: min(40dvh, 370px);
+  background: black;
+  touch-action: none;
+  overflow: hidden;
+}
+.pads {
+  display: flex;
+  gap: 10px;
+  max-width: 520px;
+  width: 100%;
+  margin: auto;
+}
+.pads div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.pads button {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.pads button:active {
+  background: var(--brand);
+  color: white;
+}
+@media (orientation: landscape) {
+  .console:fullscreen {
+    grid-template-columns: 40% 60%;
+  }
+  .console:fullscreen .screen {
+    height: 80dvh;
+  }
+}

@@ -67,11 +67,13 @@ export async function api(path: string, data?: unknown) {
   const token = (await auth?.auth.getSession())?.data.session?.access_token;
   const res = await fetch("/api/" + path, {
     headers: {
-      "Content-Type": "application/json",
+      ...(data instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...(token && { Authorization: "Bearer " + token }),
     },
     method: data ? "POST" : "GET",
-    body: JSON.stringify(data),
+    body: data instanceof FormData ? data : JSON.stringify(data),
   });
   if (!res.ok) throw Error(await res.text());
   return res.json();

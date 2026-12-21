@@ -65,13 +65,17 @@ func checkout(r *http.Request, u user) (any, error) {
 		}
 	} else {
 		var days int
-		e = tx.QueryRow(ctx, "select title,cost,floor_price,price,days from products where id=$1 and version=$2 and stock>0 and status='published' for update", input.Product, input.Version).Scan(&title, &cost, &floor, &amount, &days)
+		var category string
+		e = tx.QueryRow(ctx, "select title,cost,floor_price,price,days,category from products where id=$1 and version=$2 and stock>0 and status='published' for update", input.Product, input.Version).Scan(&title, &cost, &floor, &amount, &days, &category)
 		if e != nil {
 			return nil, invalid
 		}
 		e = tx.QueryRow(ctx, "select coalesce(discount,0) from profiles left join levels on level=name where id=$1", u.ID).Scan(&discount)
 		if e != nil {
 			return nil, e
+		}
+		if category == "J2ME" && (!emulatorEnabled || docker(ctx, nil, "image", "inspect", emulatorImage) != nil) {
+			return nil, invalid
 		}
 		amount = discounted(amount, discount)
 		if input.Coupon != "" {
@@ -86,7 +90,7 @@ func checkout(r *http.Request, u user) (any, error) {
 			return nil, invalid
 		}
 		// Commit the price and inventory before contacting the gateway.
-		_, e = tx.Exec(ctx, "insert into orders(id,owner_id,product,title,amount,cost,coupon,live,days) values($1,$2,$3,$4,$5,$6,nullif($7,''),false,$8)", input.ID, u.ID, input.Product, title, amount, cost, input.Coupon, days)
+		_, e = tx.Exec(ctx, "insert into orders(id,owner_id,product,title,amount,cost,coupon,live,days,category) values($1,$2,$3,$4,$5,$6,nullif($7,''),false,$8,$9)", input.ID, u.ID, input.Product, title, amount, cost, input.Coupon, days, category)
 		if e != nil {
 			return nil, e
 		}
@@ -312,6 +316,9 @@ func worker(ctx context.Context) {
 				failed = true
 			}
 			pulse(ctx, "checkout", !failed)
+			if emulatorEnabled {
+				pulse(ctx, "emulator", reap(ctx) == nil)
+			}
 			if failed {
 				slog.Error("checkout recovery failed")
 			}
