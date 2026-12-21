@@ -16,6 +16,11 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	t.Helper()
 	h := http.NewServeMux()
 	h.HandleFunc("/api/", api)
+	// Like the production TLS terminator, only for the loopback SSH echo fixture.
+	h.HandleFunc("/api/console", func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("X-Forwarded-Proto", "https")
+		api(w, r)
+	})
 	h.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, M{"key": "public-fixture", "url": "http://" + r.Host}, nil)
 	})
@@ -107,6 +112,20 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 			if color() != before {
 				t.Fatal("blur did not release")
 			}
+			click("Kembali ke pesanan")
+			wait("Invoice #1")
+		}
+		if !touch {
+			click("Konsol SSH")
+			wait("Hubungkan SSH")
+			run("fill", "input[name=ssh]", "fixture-only")
+			click("Hubungkan SSH")
+			wait("SSH terhubung")
+			click("Tab baru")
+			wait("SSH 2")
+			click("Tutup tab")
+			click("Putuskan SSH")
+			wait("Koneksi berakhir")
 			click("Kembali ke pesanan")
 			wait("Invoice #1")
 		}

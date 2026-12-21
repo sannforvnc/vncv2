@@ -128,6 +128,10 @@ func api(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	path := r.URL.Path
 	w.Header().Set("Cache-Control", "no-store")
+	if path == "/api/console" && r.Method == "GET" {
+		console(w, r)
+		return
+	}
 	if path == "/api/display" && r.Method == "GET" {
 		display(w, r)
 		return
@@ -181,6 +185,8 @@ func private(r *http.Request, u user) (any, error) {
 		return emailAdmin(r, u)
 	case "GET /api/offers":
 		return rows(ctx, "select id,category,title,description,cpu,ram,days,quote(p,$2) as price,status,stock,version from products p where status in ('simulation','published') and (category!='J2ME' or status!='published' or $1) order by id", emulatorEnabled, u.ID)
+	case "POST /api/terminal":
+		return issueTerminal(r, u)
 	case "POST /api/games":
 		return nil, upload(r, u)
 	case "GET /api/games":
@@ -189,7 +195,7 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
 	case "GET /api/orders":
 		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,
- case when s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days,s.agreed_price,s.agreed_days
+ case when not o.live and s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days,s.agreed_price,s.agreed_days,exists(select from console_targets t where t.order_id=o.id) terminal
  from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
  left join products p on p.id=o.product
  where o.owner_id=$1 order by o.created desc`, u.ID)

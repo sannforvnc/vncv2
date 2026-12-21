@@ -32,6 +32,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:e73723300a546c23c2ad6300fb690e66ff52b99865a0264d97956ef8c15eecd6 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:98247cac09381a1c4ddd3598ccae1ebc59b64c490468f80fc58185f35f31be64 -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -70,6 +74,10 @@ GET /api/admin/domains: six fixed hostnames, DNS resolution, HTTPS verification,
 GET admin/capacity: DigitalOcean trial capacity and active holds. Superadmin POST admin/accounts adds optional region, limit and safety. POST admin/capacity with id UUID, region, plan and image to hold one slot for five minutes, id alone to release. Internal sandbox reservations only.
 
 GET admin/costs returns transaction economics, reviewed net and margin or null. POST admin/costs (superadmin only) expects order, status, version (0 initially), gateway, operations, tax, extra, recovered. IDR integers. Only refunded orders can recover provider cost. Refund requires renewed confirmation.
+
+POST terminal {order} with authenticated owner returns an ephemeral ticket valid up to 20 seconds. GET console is an HTTPS WebSocket upgrade, same origin. First text frame carries ticket and password. Server sends ready, then binary terminal data; client sends binary input and resize JSON with rows and cols. Never log frames. No live provisioning workflow yet.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -40,6 +40,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:a764363f258421f63d8c9144c68ae2944824f03cc7b7edac3b41d1cdba73ab3f -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cfc737a4bb155624e02ab33705f748912b6aedbcae002d9d252345c1cfbe4463 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -63,6 +67,10 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 - 012: DigitalOcean regional plans, public images and internal quota reservations.
 
 - 013: auditable transaction costs and sandbox profit reporting.
+
+- 014: owner-bound WebSocket SSH gateway and xterm.js for mapped VPS subscriptions.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

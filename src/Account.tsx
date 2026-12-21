@@ -1,9 +1,12 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { api, rp } from "./main";
 import { Wallet, Receipt, Headphones, Bell, RefreshCw } from "lucide-react";
+const Console = lazy(() => import("./Console"));
 const Player = lazy(() => import("./Player"));
 type Order = {
   category: string;
+  terminal: boolean;
+  live: boolean;
   id: string;
   title: string;
   amount: number;
@@ -35,6 +38,7 @@ const sections = [
 ] as const;
 const date = (s: string) => new Date(s).toLocaleString("id-ID");
 export function Account() {
+  const [ssh, SSH] = useState("");
   const [playing, Play] = useState("");
   const [tab, T] = useState(0),
     [orders, O] = useState<Order[]>([]),
@@ -66,6 +70,12 @@ export function Account() {
     R([]);
     load();
   }, [tab]);
+  if (ssh)
+    return (
+      <Suspense fallback={<p>Memuat…</p>}>
+        <Console order={ssh} back={() => SSH("")} />
+      </Suspense>
+    );
   if (playing)
     return (
       <Suspense fallback={<p>Memuat…</p>}>
@@ -76,13 +86,19 @@ export function Account() {
     return (
       <section className="receipt">
         <h2>ZetaCloud · Invoice #{invoice.number}</h2>
-        <p>Sandbox · {date(invoice.issued!)}</p>
+        <p>
+          {!invoice.live && "Sandbox · "}
+          {date(invoice.issued!)}
+        </p>
         <p>{invoice.id}</p>
         <hr />
         <b>{invoice.title}</b>
         {invoice.days && <p>{invoice.days} hari</p>}
         <strong>{rp(invoice.amount)}</strong>
-        <p>{invoice.status} · Simulasi, bukan bukti pembayaran riil.</p>
+        <p>
+          {invoice.status}
+          {!invoice.live && " · Simulasi, bukan bukti pembayaran riil."}
+        </p>
         <div className="flex gap-4 print:hidden">
           <button onClick={() => I(undefined)}>Kembali</button>
           <button className="primary" onClick={() => window.print()}>
@@ -126,15 +142,25 @@ export function Account() {
             <b>
               {o.title} · {rp(o.amount)}
             </b>
-            <p>{o.status} · Sandbox</p>
+            <p>
+              {o.status} · {o.live ? "VPS" : "Sandbox"}
+            </p>
             {o.status === "pending" && o.checkout && (
               <a className="outline" href={o.checkout}>
                 Bayar di Fintar (uji)
               </a>
             )}
+            {o.terminal && (
+              <button className="primary" onClick={() => SSH(o.id)}>
+                Konsol SSH
+              </button>
+            )}
             {o.expires && (
               <p>
-                {o.revoked ? "Dicabut" : "Akhir simulasi: " + date(o.expires)}
+                {o.revoked
+                  ? "Dicabut"
+                  : (o.live ? "Berakhir: " : "Akhir simulasi: ") +
+                    date(o.expires)}
               </p>
             )}
             {!!o.renewal_price && (
@@ -157,11 +183,36 @@ export function Account() {
               </button>
             )}
             {!o.revoked && (o.agreed_price || o.renewal_price) && (
-              <button className="outline" disabled={busy} onClick={async () => {
-                if (!o.agreed_price && !confirm("Debit otomatis " + rp(o.renewal_price!) + " dari saldo uji setiap " + o.renewal_days + " hari, hingga 2 jam sebelum berakhir? Jika paket berubah atau saldo kurang, perpanjangan otomatis dihentikan.")) return;
-                await load("automatic", { order:o.id, enabled:!o.agreed_price, price:o.renewal_price, days:o.renewal_days });
-              }}>
-                {o.agreed_price ? "Matikan perpanjangan otomatis · " + rp(o.agreed_price) + " / " + o.agreed_days + " hari" : "Aktifkan perpanjangan otomatis"}
+              <button
+                className="outline"
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    !o.agreed_price &&
+                    !confirm(
+                      "Debit otomatis " +
+                        rp(o.renewal_price!) +
+                        " dari saldo uji setiap " +
+                        o.renewal_days +
+                        " hari, hingga 2 jam sebelum berakhir? Jika paket berubah atau saldo kurang, perpanjangan otomatis dihentikan.",
+                    )
+                  )
+                    return;
+                  await load("automatic", {
+                    order: o.id,
+                    enabled: !o.agreed_price,
+                    price: o.renewal_price,
+                    days: o.renewal_days,
+                  });
+                }}
+              >
+                {o.agreed_price
+                  ? "Matikan perpanjangan otomatis · " +
+                    rp(o.agreed_price) +
+                    " / " +
+                    o.agreed_days +
+                    " hari"
+                  : "Aktifkan perpanjangan otomatis"}
               </button>
             )}
             {o.category === "J2ME" &&

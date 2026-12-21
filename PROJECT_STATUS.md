@@ -48,6 +48,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:341bbc451cd709a73589f932aa71a9725949d9545c457f607b87f2f504209475 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bd391ceb77d6e91009ff8591c6702256253721866c4501997c79dbc1d643964e -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -62,7 +66,7 @@
 | Fintar | IN_PROGRESS | Mock QRIS, tanda tangan, rekonsiliasi PASSED; sandbox resmi dan refund gateway BLOCKED |
 | DigitalOcean multi akun | IN_PROGRESS | Mock sinkronisasi manual dan terjadwal, prioritas dan jeda PASSED; reservasi internal teruji, provisioning belum ada |
 | Civo, Linode, Vultr, UpCloud, AWS, Alibaba, Azure | IN_PROGRESS | Baca inventaris via mock PASSED, AWS DescribeInstances emulator PASSED. Region/gambar/paket, reservasi dan provisioning belum ada |
-| VPS, SSH, WebSocket | NOT_STARTED | Manajemen, konsol, kredensial, otorisasi dan tes |
+| VPS, SSH, WebSocket | IN_PROGRESS | Konsol teruji di fixture SSH lokal. Belum ada provisioning, manajemen daya, penerbitan kredensial dan verifikasi host dari provider |
 | JAR/JAD, Docker FreeJ2ME, RMS, noVNC | IN_PROGRESS | Unggah JAR, JAD metadata, volume RMS, tiket WebSocket, noVNC, tombol virtual. Probe terisolasi PASSED; sesi dengan cgroup BLOCKED, backup RMS dan perangkat fisik belum diuji |
 | Hosting dan lisensi | NOT_STARTED | Deployment, situs, database, TLS, batas, suspend, backup, reseller resmi |
 | Dashboard pelanggan, riwayat, tiket, notifikasi | IN_PROGRESS | Tiket, notifikasi, saldo dan invoice Chromium mock PASSED; layanan nyata belum ada |
@@ -75,7 +79,7 @@ Riwayat: B01 (P2, scripts/bootstrap-admin.sh) psql mengabaikan kode keluar saat 
 
 B03 (P1, src/Account.tsx dan src/Admin.tsx): baris lama saat tab berganti membuat halaman kosong. Bersihkan data bersamaan dengan perubahan tab. PASSED pada 390×844 dan 1440×900. B04 (P2, browser_test.go): pencarian teks gabungan gagal untuk nomor invoice. Ganti locator ke role + nama; PASSED.
 
-Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–013, identitas dan HTTP tiruan; restore 29 paket dan 28 tabel RLS. Belum membuktikan hasil pada akun asli.
+Bukti lokal: npm run build, go build -trimpath, go vet ./..., ZETA_BROWSER=1 scripts/test-db.sh lulus. PostgreSQL 18.7 dengan migrasi 001–014, identitas dan HTTP tiruan; restore 29 paket dan 30 tabel RLS. Belum membuktikan hasil pada akun asli.
 
 B05 (P2, scripts/test-install.sh): PGUSER diwariskan ke pembuat DB sementara, autentikasi peer gagal. Peran postgres eksplisit untuk pembuatan dan pembersihan, tes instalasi ulang PASSED.
 
@@ -106,6 +110,17 @@ Domain publik FAILED: ZETA_CHECK_DOMAINS=1 go test -v -run TestPublicRoutes . pa
 B15 (P2 marketplace_test.go): rotasi tambahan mengubah jumlah konfigurasi sebelum assertion. Pindahkan rotasi sesudah pemeriksaan asal. PASSED. Migrasi 012: 12 permintaan satu slot, duplikasi akun, masa berlaku, wilayah, image dan kuota diuji lokal; Chromium desktop -race dan 390×844 lulus untuk membuat dan melepas reservasi uji. Staging update, rollback dan pemulihan terenkripsi PASSED. Belum mengikat reservasi ke pembayaran atau membuat VM.
 
 B16 (P1 payment.go, business.go): fee tidak tersedia tercatat sebagai nol dan memperbesar kontribusi. Kini nilai kosong dipertahankan, laba menunggu konfirmasi semua biaya, termasuk transaksi lama. Uji penyesuaian refund, komisi dan laba Rp5.500, desktop -race dan mobile 390×844 PASSED. Form input biaya diuji melalui API; unduhan laporan belum diverifikasi. Instalasi staging dan pemulihan skema lokal PASSED.
+
+B17 (P2 console_test.go): fixture gagal kompilasi karena metode metadata salah, lalu ID pesanan bertabrakan dengan fixture referral. Gunakan User() dan ID khusus. Uji ulang PASSED: TLS WebSocket, tiket sekali pakai, akses pemilik, resize, echo, pemutusan saat dicabut. Chromium desktop -race dan 390×844: masuk TOTP tiruan, buka koneksi SSH, tambah dan tutup tab, putuskan. Uji seluler gabungan juga menjalankan probe FreeJ2ME tanpa data pelanggan. Clipboard, fullscreen dan VPS nyata belum diuji.
+
+## Gerbang rilis — BLOCKED
+
+- Migrasi 014, build, vet, PostgreSQL, recovery skema lokal, upgrade dan rollback staging, AWS Emulator DescribeInstances, Preview: PASSED pada pemeriksaan terbatas di atas.
+- B01–B17 ditangani untuk skenario uji masing-masing. Bukan bukti tidak ada risiko tersisa. Domain publik FAILED; isolasi sesi pelanggan BLOCKED. Jangan menerima pesanan produksi.
+- Prioritas selanjutnya: ikat rencana/region terverifikasi ke transaksi dan antrean provisioning idempoten, validasi identitas mesin sebelum penerbitan akses; lengkapi lifecycle VM dan hosting. Uji penyedia di lingkungan terotorisasi. Selesaikan cakupan panel admin dan bisnis, lalu jalankan semua gerbang eksternal, perangkat fisik dan Ubuntu target.
+- Dibutuhkan lingkungan Supabase uji, callback OAuth, merchant Fintar sandbox, pengirim SMTP2GO, akun uji berizin, distributor lisensi, DNS, lingkungan Docker dengan cgroup dan perangkat Android/iOS. Simpan rahasia di jalur konfigurasi terlindungi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -475,6 +475,7 @@ func TestMarketplace(t *testing.T) {
 		}
 		sessionFlow(t, winner)
 	}
+	consoleFlow(t, product, call)
 	if os.Getenv("ZETA_BROWSER") == "1" {
 		browserFlow(t, buyer, false)
 		browserFlow(t, owner, false)
