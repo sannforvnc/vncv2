@@ -56,6 +56,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:8e6a58a235882a4ba2653fad168dd6faabdffc6e4a62743b792feb49709580d8 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ee0f20a256c688bd8c3e00220a948831681517975e65f3310752fab6af5cb440 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -130,6 +134,10 @@ B17 (P2 console_test.go): fixture gagal kompilasi karena metode metadata salah, 
 - .github/workflows/{ci,security,installer,release}.yml, package*.json: gate terpisah. ShellCheck, actionlint, TypeScript, Oxlint, gofmt, go vet, go test, integrasi DB -race, Chromium dengan fixture gabungan, AWS Emulator lokal PASSED. CI GitHub belum terverifikasi. scripts/test-install.sh PASSED lokal. scripts/test-package.sh menguji checksum, validasi startup, migrasi dua kali, heartbeat empat worker, TERM, backup, restore dan penolakan restore kedua. Bukan boot VPS bersih.
 - B18 (P1 go.mod): pemindai melaporkan 17 advisori standar Go 1.26.8; upgrade 1.26.12 dan ulang govulncheck, build serta tes PASSED. npm audit lokal tanpa temuan. B19 (P1 deploy/env.sh): regex nama variabel menolak angka dalam MASTER_KEY_BASE64, konfigurasi tidak bisa dibaca. Izinkan digit, uji ulang backup.sh dan restore.sh via TCP database sementara: 29 produk PASSED. scripts/test-host.sh menggunakan kunci yang sama formatnya sebagai regresi.
 - B20 (P2 scripts/ dan ci.yml): penetapan variabel bisa menutupi kegagalan dan glob ambigu. Perbaiki deklarasi dan path; ShellCheck + actionlint PASSED. Ubuntu 22.04/24.04 dengan systemd belum diuji lokal (Ubuntu 26.04 sandbox-init), reboot VPS dan layanan hosted BLOCKED. Berikutnya periksa hasil CI runner target, uji host bersih, dan tuntaskan gerbang aplikasi sebelumnya. Tanpa release atau tag stabil.
+
+GitHub 2723904: branch pengembangan terkonfirmasi, security dan release candidate PASSED. B21 (P1 .github/workflows/installer.yml): Ubuntu 22.04 tidak menemukan paket PostgreSQL 16 (exit 100). Tambahkan scripts/pg-repo.sh dengan verifikasi fingerprint, dukung pemasangan client yang cocok di install.sh. ShellCheck/actionlint PASSED, verifikasi ulang target di GitHub Actions diperlukan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

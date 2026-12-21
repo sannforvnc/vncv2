@@ -60,7 +60,13 @@ step database
 version=$(psql -XAt -v ON_ERROR_STOP=1 -c 'show server_version_num')
 [[ $version -ge 150000 ]]
 dump=$(pg_dump --version | awk '{print int($3)}')
-[[ $dump -ge $((version/10000)) ]] || { echo 'Install matching or newer PostgreSQL client'; failure "$LINENO"; }
+if (( dump < version/10000 )); then
+ client="postgresql-client-$((version/10000))"
+ if ! apt-cache show "$client" >/dev/null 2>&1; then bash scripts/pg-repo.sh; fi
+ apt-get install -qy "$client"
+ dump=$(pg_dump --version | awk '{print int($3)}')
+ (( dump >= version/10000 ))
+fi
 schema=$(psql -XAt -v ON_ERROR_STOP=1 -c "select to_regnamespace('zeta') is not null")
 if [[ $schema == t ]]; then ./backup.sh; fi
 scripts/migrate.sh
