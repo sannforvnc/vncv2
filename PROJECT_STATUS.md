@@ -52,6 +52,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:bd391ceb77d6e91009ff8591c6702256253721866c4501997c79dbc1d643964e -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8e6a58a235882a4ba2653fad168dd6faabdffc6e4a62743b792feb49709580d8 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -119,6 +123,15 @@ B17 (P2 console_test.go): fixture gagal kompilasi karena metode metadata salah, 
 - B01–B17 ditangani untuk skenario uji masing-masing. Bukan bukti tidak ada risiko tersisa. Domain publik FAILED; isolasi sesi pelanggan BLOCKED. Jangan menerima pesanan produksi.
 - Prioritas selanjutnya: ikat rencana/region terverifikasi ke transaksi dan antrean provisioning idempoten, validasi identitas mesin sebelum penerbitan akses; lengkapi lifecycle VM dan hosting. Uji penyedia di lingkungan terotorisasi. Selesaikan cakupan panel admin dan bisnis, lalu jalankan semua gerbang eksternal, perangkat fisik dan Ubuntu target.
 - Dibutuhkan lingkungan Supabase uji, callback OAuth, merchant Fintar sandbox, pengirim SMTP2GO, akun uji berizin, distributor lisensi, DNS, lingkungan Docker dengan cgroup dan perangkat Android/iOS. Simpan rahasia di jalur konfigurasi terlindungi.
+
+## Kandidat GitHub dan installer (IN_PROGRESS)
+
+- AGENTS.md, docs/, README, INSTALLATION, ENVIRONMENT_VARIABLES, BACKUP_RESTORE dan DEPLOYMENT: pedoman operasi dan gerbang. main.go: mode API/worker terpisah, validasi startup, log JSON. deploy/, enam skrip root dan scripts/package.sh: bundle, unit, backup dan staging.
+- .github/workflows/{ci,security,installer,release}.yml, package*.json: gate terpisah. ShellCheck, actionlint, TypeScript, Oxlint, gofmt, go vet, go test, integrasi DB -race, Chromium dengan fixture gabungan, AWS Emulator lokal PASSED. CI GitHub belum terverifikasi. scripts/test-install.sh PASSED lokal. scripts/test-package.sh menguji checksum, validasi startup, migrasi dua kali, heartbeat empat worker, TERM, backup, restore dan penolakan restore kedua. Bukan boot VPS bersih.
+- B18 (P1 go.mod): pemindai melaporkan 17 advisori standar Go 1.26.8; upgrade 1.26.12 dan ulang govulncheck, build serta tes PASSED. npm audit lokal tanpa temuan. B19 (P1 deploy/env.sh): regex nama variabel menolak angka dalam MASTER_KEY_BASE64, konfigurasi tidak bisa dibaca. Izinkan digit, uji ulang backup.sh dan restore.sh via TCP database sementara: 29 produk PASSED. scripts/test-host.sh menggunakan kunci yang sama formatnya sebagai regresi.
+- B20 (P2 scripts/ dan ci.yml): penetapan variabel bisa menutupi kegagalan dan glob ambigu. Perbaiki deklarasi dan path; ShellCheck + actionlint PASSED. Ubuntu 22.04/24.04 dengan systemd belum diuji lokal (Ubuntu 26.04 sandbox-init), reboot VPS dan layanan hosted BLOCKED. Berikutnya periksa hasil CI runner target, uji host bersih, dan tuntaskan gerbang aplikasi sebelumnya. Tanpa release atau tag stabil.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -44,6 +44,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:cfc737a4bb155624e02ab33705f748912b6aedbcae002d9d252345c1cfbe4463 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d3bb530b655070262562636d2c891dd71c722594e070b80f0980ffb679f257b7 -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -69,6 +73,13 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 - 013: auditable transaction costs and sandbox profit reporting.
 
 - 014: owner-bound WebSocket SSH gateway and xterm.js for mapped VPS subscriptions.
+
+## Unreleased — deployment candidate
+
+- Go 1.26.12, proses terpisah, log JSON, lint frontend dan empat workflow GitHub.
+- Paket Linux amd64 dengan checksum, installer staging, layanan systemd, timer backup dan uji restore. Belum tersertifikasi produksi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

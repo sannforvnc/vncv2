@@ -40,13 +40,21 @@
 
 <!-- coderabbit-ai-generated-section:v1:cbc0c381b407984aa82a92c22f8a3ec3ea16103cb087e2c129f3a2306cf62cd3 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d198de3cfe8c06ea96564b5441ee5e8e4a27c47169cc41b5b52eac598c98b607 -->
+
 # ZetaCloud — marketplace sandbox
 
 This is an incomplete development build. Keep it private. No live payments or automatic service delivery. Product simulations are visible and cannot be purchased.
 
+## Candidate packaging
+
+Read [AGENTS.md](AGENTS.md), [current gates](PROJECT_STATUS.md) and [host setup](INSTALLATION.md). No stable release is available. Linux builders run `scripts/package.sh` and verify the SHA256SUMS inside release/. The root command `sudo bash install.sh` is for a verified, extracted bundle with protected runtime.env only. Host certification is outstanding. The four Actions workflows test changes and build candidates; none publishes a release.
+
 ## Setup
 
-Use Go 1.26.8, Node 24, npm and PostgreSQL (tested on 18.7). The Go binary serves dist and the same-origin API on loopback port 8080. Run commands from the checkout.
+Use Go 1.26.12, Node 24, npm and PostgreSQL (tested on 18.7). The Go binary serves dist and the same-origin API on loopback port 8080. Run commands from the checkout.
 
 1. Use a fresh Supabase project. Keep zeta out of exposed schemas. Set standard PostgreSQL connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGSSLMODE=verify-full, PGSSLROOTCERT, protected PGPASSFILE). Use a dedicated owner of zeta with permission to reference auth.users. Policies deny direct client access; the backend runs as schema owner, so API ownership checks are essential. For a disposable catalog preview only, create a local database and run `create schema auth; create table auth.users(id uuid primary key);` instead of using Supabase.
 2. Back up existing databases before changes. For a new installation run `scripts/migrate.sh` (001–014). Only apply pending migrations to an existing database after backup. The runner refuses legacy schemas without a checksum ledger; see DATABASE_SCHEMA.md. All launch prices are simulations.
@@ -71,6 +79,8 @@ Use a trusted host with GnuPG and pg_dump matching the server. Set PG connection
 - [ ] Full pricing rules, reseller stores, commissions, referrals, costs and financial reporting.
 - [ ] Security, concurrency, load, end-to-end and disaster recovery acceptance suites.
 - [ ] Ubuntu installer, updates, rollback, uninstall, all six domain routes, TLS, production backup drills.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

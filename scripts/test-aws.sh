@@ -13,7 +13,7 @@ tmp=$(mktemp)
 aws-emulator --telemetry off >"$tmp" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true; rm -f "$tmp"' EXIT
-for attempt in {1..30}; do
+for _ in {1..30}; do
  kill -0 "$pid"
  if [[ -s "$AWS_CA_BUNDLE" ]] && curl --cacert "$AWS_CA_BUNDLE" -fs "$AWS_ENDPOINT_URL/__admin/health" >/dev/null;then break;fi
  sleep 1

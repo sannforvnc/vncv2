@@ -1,0 +1,36 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Disposable PostgreSQL 16 cluster
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16
+          sudo systemctl stop postgresql
+          if ! sudo pg_lsclusters -h | grep -Eq "^16 +main "; then sudo pg_createcluster 16 main; fi
+          sudo pg_conftool 16 main set port 5432
+          sudo pg_ctlcluster 16 main start
+          sudo -u postgres createuser --createdb "$(id -un)"
+      - run: test -z "$(gofmt -l ./*.go)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: GOFLAGS=-race scripts/test-db.sh
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: scripts/build-emulator.sh

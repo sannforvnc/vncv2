@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -312,6 +313,22 @@ func audit(ctx context.Context, tx pgx.Tx, u user, action string, detail any) er
 	return tx.Commit(ctx)
 }
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+	mode := os.Getenv("ZETA_PROCESS")
+	if mode != "" && mode != "api" && mode != "worker" {
+		panic("invalid ZETA_PROCESS")
+	}
+	if os.Getenv("DATABASE_URL") == "" && (os.Getenv("PGDATABASE") == "" || os.Getenv("PGHOST") == "") {
+		panic("missing DATABASE_URL or PGHOST and PGDATABASE")
+	}
+	if authURL != "" || anon != "" || os.Getenv("ZETA_REQUIRE_AUTH") == "1" {
+		if authURL == "" || anon == "" {
+			panic("missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY")
+		}
+		if _, e := vault(); e != nil {
+			panic("invalid MASTER_KEY_BASE64")
+		}
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer cancel()
 	if anon != "" && (!strings.HasPrefix(anon, "sb_publishable_") || !strings.HasPrefix(authURL, "https://")) {
@@ -331,10 +348,17 @@ func main() {
 		emulatorEnabled = false
 		slog.Error("J2ME disabled: image or cgroup limits unavailable")
 	}
-	go worker(ctx)
-	go mailWorker(ctx)
-	go providerWorker(ctx)
-	go renewalWorker(ctx)
+	var jobs sync.WaitGroup
+	if mode != "api" {
+		for _, fn := range []func(context.Context){worker, mailWorker, providerWorker, renewalWorker} {
+			jobs.Go(func() { fn(ctx) })
+		}
+		defer jobs.Wait()
+	}
+	if mode == "worker" {
+		<-ctx.Done()
+		return
+	}
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID, middleware.Recoverer)
 	limit := rate.NewLimiter(80, 160)
@@ -350,7 +374,7 @@ func main() {
 	go func() {
 		if e := s.ListenAndServe(); e != nil && !errors.Is(e, http.ErrServerClosed) {
 			slog.Error("listen failed")
-			cancel()
+			os.Exit(1)
 		}
 	}()
 	<-ctx.Done()

@@ -1,0 +1,9 @@
+[Unit]
+Description=ZetaCloud encrypted daily backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zetacloud/current/backup.sh
+PrivateTmp=yes
+UMask=0077

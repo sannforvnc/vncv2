@@ -1,4 +1,17 @@
 node_modules/
 dist/
 .env
+*.env
 zetacloud
+.env.*
+runtime.env
+!.env.example
+*.pem
+*.key
+*.gpg
+*.dump
+*.pgpass
+*.log
+*.sql.gz
+*.tar.gz
+/release/

@@ -22,18 +22,18 @@ for file in migrations/*.sql; do
   name=${file##*/}
   [[ $name =~ ^[0-9]{3}\.sql$ && $(head -1 "$file") == 'begin;' && $(tail -1 "$file") == 'commit;' ]] || exit 1
   hash=$(sha256sum "$file" | cut -d' ' -f1)
-  cat >>"$tmp" <<SQL
+  cat <<SQL
 do \$\$ begin
  if exists(select from zeta.schema_versions where name='$name' and digest<>'$hash') then raise exception 'Migration checksum mismatch: $name'; end if;
 end \$\$;
 select not exists(select from zeta.schema_versions where name='$name') as pending \gset
 \if :pending
 SQL
-  sed '1d;$d' "$file" >>"$tmp"
-  cat >>"$tmp" <<SQL
+  sed '1d;$d' "$file"
+  cat <<SQL
 insert into zeta.schema_versions(name,digest) values('$name','$hash');
 \endif
 SQL
-done
+done >>"$tmp"
 echo 'commit;' >>"$tmp"
 psql -qX -v ON_ERROR_STOP=1 -f "$tmp"

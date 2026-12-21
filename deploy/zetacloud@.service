@@ -1,0 +1,26 @@
+[Unit]
+Description=ZetaCloud %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zetacloud
+Group=zetacloud
+WorkingDirectory=/opt/zetacloud/current
+EnvironmentFile=/etc/zetacloud/runtime.env
+Environment=ZETA_PROCESS=%i
+ExecStart=/opt/zetacloud/current/zetacloud
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+MemoryMax=1G
+TasksMax=256
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

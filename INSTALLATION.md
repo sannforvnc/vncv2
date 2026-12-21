@@ -4,9 +4,13 @@
 
 <!-- coderabbit-ai-generated-section:v1:452712c6c7c894a286bc50a63ea483e60ea984ce95f09b22d45b5a8ff8f57eeb -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8749a0b3734c3b2678c74b675ced4cf1fa97cddd2e65ac29662a5f5cde591396 -->
+
 # Instalasi sandbox dari checkout
 
-Prasyarat: pengguna non-root terpisah, Go 1.26.8, Node 24 dengan npm, PostgreSQL CLI kompatibel, Bash, flock, GnuPG, dan Caddy untuk uji proxy. Siapkan variabel di ENVIRONMENT_VARIABLES.md melalui secret manager. Gunakan database Supabase baru dan kredensial khusus. Jangan pakai data produksi.
+Prasyarat: pengguna non-root terpisah, Go 1.26.12, Node 24 dengan npm, PostgreSQL CLI kompatibel, Bash, flock, GnuPG, dan Caddy untuk uji proxy. Siapkan variabel di ENVIRONMENT_VARIABLES.md melalui secret manager. Gunakan database Supabase baru dan kredensial khusus. Jangan pakai data produksi.
 
 1. Jalankan scripts/install.sh dari checkout. Skrip membuat build privat, menerapkan migrasi dengan checksum, lalu mengalihkan current secara atomik. Jika skema sudah ada diperlukan BACKUP_KEY_FILE. Tidak mengelola sistem operasi.
 2. Jalankan dari direktori rilis dengan pasangan binary dan dist yang sama:
@@ -26,5 +30,16 @@ Pengujian lokal Ubuntu dengan akses sudo postgres dan autentikasi peer: scripts/
 Gunakan host pengujian khusus dengan Docker Linux, cgroup v2 dan kapasitas disk terbatas. Akses daemon setara hak administratif; jangan bagikan dengan beban kerja lain. scripts/build-emulator.sh membangun image builder dan runtime dari FreeJ2ME eb4ac87e9a0b212ba701691eb67ee4892b2b1173 (sumber dan lisensi upstream di https://github.com/hex007/freej2me). Jaringan host dipakai saat build saja. Uji scripts/test-session.sh sebelum membuat ZETA_EMULATOR_ENABLED=1. Startup memeriksa pids=96, memori 384 MiB dan 0,5 CPU. Mode dinonaktifkan jika probe gagal. Jangan menerima JAR pihak luar di sandbox ini.
 
 Untuk fixture tampilan saja: ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 scripts/test-session.sh dengan Preview aktif. Ini mengompilasi Probe.java dan memeriksa perubahan piksel via RFB. Tidak memvalidasi startup berkuota. Volume RMS Docker tidak dicakup oleh pg_dump.
+
+## Paket systemd — kandidat staging, belum tersertifikasi
+
+1. Gunakan checkout tepercaya dan bersih pada builder Linux x86_64 dengan Go 1.26.12, Node 24 dan npm. Jalankan scripts/package.sh. Verifikasi SHA256SUMS melalui kanal tepercaya secara terpisah; checksum sendiri bukan bukti asal. Di direktori release jalankan `sha256sum -c SHA256SUMS`, lalu ekstrak tar.gz dalam direktori privat kosong. Installer root tidak dijalankan dari checkout mentah.
+2. Sediakan Ubuntu 22.04/24.04 khusus, systemd, minimal 1 GB RAM dan ruang bebas /opt 2 GiB, akses apt, PostgreSQL >=15, pg_dump setidaknya seversi server. Pasang client yang sesuai sebelumnya bila versi distro terlalu lama. Gunakan database staging kosong dengan auth.users dan izin skema. Tidak memasang Supabase di VPS.
+3. Dari direktori ekstraksi, buat runtime.env milik root mode 0600 mengikuti ENVIRONMENT_VARIABLES.md. Setelah meninjau isi bundle jalankan `sudo bash install.sh`. Ini mode staging loopback. Konfigurasi pertama disimpan di /etc/zetacloud/runtime.env dan dipertahankan. Jalankan bootstrap-admin setelah login pertama dari sesi dengan variabel PG yang sama.
+4. Untuk uji domain terkontrol, setelah DNS benar dan firewall SSH diamankan, gunakan `sudo ZETA_MODE=public bash install.sh` di host khusus. Hanya untuk staging yang diizinkan. Membuka aturan TCP 80/443 UFW, tidak mengaktifkan firewall yang sebelumnya nonaktif. Caddy mengelola TLS. Konfigurasi Caddy berbeda harus diselesaikan operator. Kegagalan HTTPS bukan sukses; periksa journalctl -u caddy dan jalankan ulang setelah DNS/sertifikat siap.
+5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi.
+6. Belum tersedia unduhan rilis resmi. Jangan gunakan curl | sudo bash. Docker tidak diberikan kepada proses systemd, emulator nonaktif.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->

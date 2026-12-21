@@ -4,6 +4,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:7da1c8e5e7d1a4c7588e8d1efb95b7ce159a9b498b3cf358a6c4c3565662afee -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e74986bba5893799e16e9d2b88a3badc783cce3047bde2e27c094c034d64bd87 -->
+
 # Deployment privat
 
 1. Pilih host terisolasi. Sediakan dependensi dan basis data sesuai INSTALLATION.md. Jalankan aplikasi sebagai pengguna khusus dari current/. Port backend 127.0.0.1:8080. Jangan buka port database atau backend ke publik.
@@ -15,5 +19,9 @@
 Belum ada pemasangan otomatis dependency OS, systemd, Docker, firewall atau sertifikat publik. Uji lokal memakai Ubuntu 26.04 dengan sandbox-init, bukan target produksi 22.04/24.04.
 
 Admin → Domain menampilkan hasil DNS, HTTPS, masa berlaku dan GET /api/health. Cache satu menit, alamat pertama, tanpa mengikuti redirect. Uji dari jaringan deployment dengan ZETA_CHECK_DOMAINS=1 go test -v -run TestPublicRoutes . sebelum membuka akses. Konfigurasi domain masih statis; pemeriksaan DB tidak menjamin tiap aplikasi siap.
+
+Untuk paket systemd lihat INSTALLATION.md. Unit zetacloud-api dan zetacloud-worker memakai pengguna sistem khusus dan jurnal JSON aplikasi. Periksa systemctl status zetacloud-{api,worker}, systemctl list-timers zetacloud-backup.timer dan health-check.sh. CI menguji mode lokal melalui scripts/test-host.sh di runner sekali pakai. Reboot penuh VPS dan TLS publik memerlukan pengujian terpisah.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->

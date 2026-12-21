@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-export PGDATABASE="zeta_install_$(openssl rand -hex 8)" PGHOST=/var/run/postgresql PGUSER="$(id -un)"
-export ZETA_ROOT="$(mktemp -d)"
+export PGDATABASE PGHOST PGUSER ZETA_ROOT
+PGDATABASE="zeta_install_$(openssl rand -hex 8)" PGHOST=/var/run/postgresql PGUSER="$(id -un)"
+ZETA_ROOT="$(mktemp -d)"
 export BACKUP_KEY_FILE="$ZETA_ROOT/key"
 openssl rand -base64 32 > "$BACKUP_KEY_FILE"
 sudo -u postgres createdb -U postgres -h "$PGHOST" -O "$PGUSER" "$PGDATABASE"
