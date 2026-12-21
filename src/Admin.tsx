@@ -1,0 +1,529 @@
+import { useEffect, useState } from "react";
+import { api, categories, rp, type Product } from "./main";
+const tabs = {
+  monitor: "Kesehatan",
+  email: "Antrean email",
+  accounts: "Provider",
+  analytics: "Analitik sandbox",
+  tickets: "Dukungan",
+  products: "Produk & Harga",
+  customers: "Pelanggan",
+  levels: "Level reseller",
+  orders: "Pesanan",
+  coupon: "Voucher",
+  settings: "Integrasi",
+  logs: "Audit",
+};
+const initial: Product = {
+  id: 0,
+  version: 0,
+  title: "",
+  description: "",
+  category: "Digital",
+  cpu: 0,
+  ram: 0,
+  price: null,
+  cost: null,
+  floor_price: null,
+  days: 30,
+  stock: 0,
+  status: "draft",
+};
+export function Admin({
+  refresh,
+  superadmin,
+}: {
+  refresh: () => Promise<void>;
+  superadmin: boolean;
+}) {
+  const [tab, T] = useState("products"),
+    [data, D] = useState<any[]>([]),
+    [edit, A] = useState<Product>(),
+    [note, N] = useState(""),
+    [busy, B] = useState(false),
+    [service, F] = useState("Fintar");
+  async function load(path?: string, payload?: unknown) {
+    B(true);
+    N("");
+    try {
+      if (path) {
+        await api("admin/" + path, payload);
+        A(undefined);
+        await refresh();
+      }
+      D(tab === "coupon" ? [] : await api("admin/" + tab));
+      if (path)
+        N(
+          path === "settings" && service === "SMTP2GO"
+            ? "Email uji masuk antrean. Periksa status sebelum menggunakan layanan."
+            : "Tersimpan",
+        );
+    } catch (e) {
+      N((e as Error).message);
+    } finally {
+      B(false);
+    }
+  }
+  useEffect(() => {
+    D([]);
+    load();
+  }, [tab]);
+  return (
+    <>
+      <h2>Admin Control Center</h2>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(tabs)
+          .filter(([key]) => superadmin || key !== "email")
+          .map(([key, label]) => (
+            <button
+              key={key}
+              disabled={busy}
+              className={key === tab ? "primary" : "outline"}
+              onClick={() => {
+                D([]);
+                T(key);
+                A(undefined);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+      </div>
+      {busy ? "Memproses…" : note}
+      {tab === "products" &&
+        (!edit ? (
+          <>
+            <button className="primary" onClick={() => A(initial)}>
+              Tambah produk
+            </button>
+            {data.map((p: Product) => (
+              <div className="flex flex-wrap gap-4" key={p.id}>
+                <span className="mr-auto">
+                  {p.category} · {p.title} · {rp(p.price)} · {p.status}
+                </span>
+                <button onClick={() => A(p)}>Edit</button>
+                <button
+                  onClick={() => A({ ...p, id: 0, status: "draft", stock: 0 })}
+                >
+                  Duplikat
+                </button>
+              </div>
+            ))}
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (
+                confirm(
+                  "Simpan " + edit.title + " seharga " + rp(edit.price) + "?",
+                )
+              )
+                load("product", edit);
+            }}
+          >
+            <div className="grid sm:grid-cols-3 gap-4">
+              {Object.entries({
+                title: "Nama",
+                description: "Deskripsi",
+                category: "Kategori",
+                cpu: "vCPU",
+                ram: "RAM GB",
+                days: "Hari",
+                stock: "Stok",
+                price: "Harga IDR",
+                cost: "Modal IDR",
+                floor_price: "Harga minimum",
+                status: "Status",
+              }).map(([k, label]) => {
+                const key = k as keyof Product;
+                const options =
+                  k === "category"
+                    ? categories
+                    : k === "status"
+                      ? [
+                          "draft",
+                          "simulation",
+                          "published",
+                          "paused",
+                          "archived",
+                        ]
+                      : null;
+                const num = !["title", "description"].includes(k);
+                return (
+                  <label key={k}>
+                    {label}
+                    {options ? (
+                      <select
+                        value={edit[key] as string}
+                        onChange={(e) => A({ ...edit, [k]: e.target.value })}
+                      >
+                        {options.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type={num ? "number" : "text"}
+                        min={0}
+                        required={
+                          ![
+                            "description",
+                            "price",
+                            "cost",
+                            "floor_price",
+                          ].includes(k)
+                        }
+                        value={edit[key] ?? ""}
+                        onChange={(e) =>
+                          A({
+                            ...edit,
+                            [k]: num
+                              ? e.target.value
+                                ? +e.target.value
+                                : null
+                              : e.target.value,
+                          })
+                        }
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <p>
+              Publikasi manual hanya untuk produk digital, resource resmi, dan
+              lisensi resmi. Isi modal dan batas harga terlebih dahulu. Simulasi
+              tampil publik tanpa checkout.
+            </p>
+            <button disabled={busy} className="primary">
+              Tinjau & simpan
+            </button>
+            <button type="button" onClick={() => A(undefined)}>
+              Batal
+            </button>
+          </form>
+        ))}
+      {tab === "coupon" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            load("coupon", {
+              code: f.get("code"),
+              remaining: Number(f.get("remaining")),
+              percent: Number(f.get("percent")),
+              expires: new Date(String(f.get("expires"))).toISOString(),
+            });
+          }}
+        >
+          <input name="code" required placeholder="Kode" />
+          <input
+            type="number"
+            required
+            min="1"
+            max="100"
+            name="percent"
+            placeholder="Diskon %"
+          />
+          <input
+            type="number"
+            required
+            min="1"
+            name="remaining"
+            placeholder="Kuota"
+          />
+          <label>
+            Kedaluwarsa
+            <input type="datetime-local" name="expires" required />
+          </label>
+          <button className="primary" disabled={busy}>
+            Buat voucher
+          </button>
+        </form>
+      )}
+      {tab === "settings" && superadmin && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            load("settings", Object.fromEntries(new FormData(f)));
+            f.reset();
+            F("Fintar");
+          }}
+        >
+          <select
+            name="service"
+            value={service}
+            onChange={(e) => F(e.target.value)}
+          >
+            <option>Fintar</option>
+            <option>DigitalOcean</option>
+            <option>SMTP2GO</option>
+          </select>
+          {service === "SMTP2GO" ? (
+            <label>
+              Alamat pengirim terverifikasi
+              <input type="email" name="sender" required />
+            </label>
+          ) : service === "DigitalOcean" ? (
+            <input name="account" placeholder="Nama akun" required />
+          ) : (
+            <input
+              name="secret"
+              type="password"
+              required
+              placeholder="Webhook secret"
+            />
+          )}
+          <input
+            type="password"
+            required
+            name="key"
+            placeholder="API key"
+            autoComplete="off"
+          />
+          <p>
+            {service === "SMTP2GO"
+              ? "Kirim pesan uji ke email Anda. Konfigurasi aktif setelah API menerima pesan."
+              : service === "Fintar"
+                ? "Hanya kunci test. Tanda tangan webhook diperiksa saat pembayaran diterima."
+                : "Periksa kuota dan jumlah droplet."}
+          </p>
+          <button disabled={busy} className="primary">
+            {service === "SMTP2GO"
+              ? "Kirim uji & aktifkan"
+              : "Uji API & simpan"}
+          </button>
+        </form>
+      )}
+      {tab !== "products" &&
+        data.map((row, i) => (
+          <div key={row.service || row.id || i} className="panel break-all">
+            {tab === "monitor" ? (
+              <>
+                <button
+                  className="outline"
+                  disabled={busy}
+                  onClick={() => load()}
+                >
+                  Perbarui
+                </button>
+                <h2>Database · {row.database_us} µs</h2>
+                <p>
+                  {row.profiles} profil · {row.pending} pesanan tertunda ·{" "}
+                  {row.review} perlu pemeriksaan
+                </p>
+                <p>
+                  Provider bermasalah: {row.failures} · Email gagal: {row.dead}
+                </p>
+                <p>
+                  Webhook terakhir:{" "}
+                  {row.webhook
+                    ? new Date(row.webhook).toLocaleString("id-ID")
+                    : "Belum diterima"}
+                </p>
+                {["provider", "email", "checkout"].map((w) => {
+                  const worker = row.workers?.find(
+                    (r: { worker: string }) => r.worker === w,
+                  );
+                  return (
+                    <p key={w}>
+                      {w}:{" "}
+                      {worker
+                        ? (worker.ok ? "Aktif" : "Periksa worker") +
+                          " · " +
+                          new Date(worker.heartbeat).toLocaleString("id-ID")
+                        : "Belum ada sinyal"}
+                    </p>
+                  );
+                })}
+              </>
+            ) : tab === "email" ? (
+              <>
+                <b>
+                  #{row.id} · {row.testing ? "Pengujian SMTP" : "Notifikasi"} ·{" "}
+                  {row.state === "accepted" ? "Diterima API" : row.state}
+                </b>
+                <p>
+                  {new Date(row.created).toLocaleString("id-ID")} ·{" "}
+                  {row.attempts} percobaan
+                </p>
+                {row.state === "uncertain" && (
+                  <p>Verifikasi di SMTP2GO sebelum mengirim ulang.</p>
+                )}
+                {row.state === "dead" &&
+                  (row.testing ? (
+                    <p>Kirim ulang konfigurasi di Integrasi.</p>
+                  ) : (
+                    <button
+                      disabled={busy}
+                      onClick={() => load("email", { id: row.id })}
+                    >
+                      Coba lagi
+                    </button>
+                  ))}
+              </>
+            ) : tab === "accounts" ? (
+              <>
+                <b>{row.service}</b>
+                <p>
+                  {row.enabled ? "Aktif" : "Dijeda"} ·{" "}
+                  {row.failure || "Sinkronisasi terakhir"} ·{" "}
+                  {new Date(row.synced).toLocaleString("id-ID")}
+                </p>
+                <p>
+                  {row.inventory.used} / {row.inventory.limit} droplet ·{" "}
+                  {row.inventory.slots} slot kuota (bukan kapasitas jual)
+                </p>
+                {superadmin && (
+                  <>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        load("accounts", {
+                          service: row.service,
+                          priority: Number(f.get("priority")),
+                          enabled: f.has("enabled"),
+                        });
+                      }}
+                    >
+                      <label>
+                        Prioritas
+                        <input
+                          type="number"
+                          min={0}
+                          max={10000}
+                          name="priority"
+                          defaultValue={row.priority}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Aktif
+                        <input
+                          type="checkbox"
+                          name="enabled"
+                          defaultChecked={row.enabled}
+                        />
+                      </label>
+                      <button className="outline" disabled={busy}>
+                        Simpan
+                      </button>
+                    </form>
+                    {row.enabled && (
+                      <button
+                        disabled={busy}
+                        onClick={() => load("sync", { service: row.service })}
+                      >
+                        Sinkronkan
+                      </button>
+                    )}
+                  </>
+                )}
+              </>
+            ) : tab === "tickets" ? (
+              <>
+                <p>
+                  #{row.id} · {row.body}
+                </p>
+                {row.reply || (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      load("tickets", {
+                        ticket: row.id,
+                        body: new FormData(e.currentTarget).get("body"),
+                      });
+                    }}
+                  >
+                    <input
+                      name="body"
+                      required
+                      maxLength={1000}
+                      placeholder="Balasan"
+                    />
+                    <button disabled={busy}>Jawab</button>
+                  </form>
+                )}
+              </>
+            ) : tab === "orders" ? (
+              <>
+                <b>
+                  {row.title} · {rp(row.amount)}
+                </b>
+                <p>
+                  {row.id} · {row.status} · {row.live ? "Live" : "Sandbox"}
+                </p>
+                {row.status === "paid" &&
+                  !row.live &&
+                  row.kind === "purchase" && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm("Cabut simulasi dan kembalikan saldo uji?"))
+                          load("refund", { order: row.id });
+                      }}
+                    >
+                      Refund ke saldo uji
+                    </button>
+                  )}
+              </>
+            ) : tab === "analytics" ? (
+              <>
+                <b>
+                  {row.title} · {row.sales} penjualan
+                </b>
+                <p>
+                  Pendapatan {rp(row.revenue)} · Modal {rp(row.cost)} · Biaya
+                  gateway {rp(row.fees)} · Refund {rp(row.refunds)}
+                </p>
+                <p>
+                  Kontribusi sebelum pajak dan biaya operasional:{" "}
+                  {rp(row.revenue - row.cost - row.fees)}
+                </p>
+              </>
+            ) : tab === "levels" || tab === "customers" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = new FormData(e.currentTarget).get("value");
+                  load(
+                    "level",
+                    row.id
+                      ? { id: row.id, level: val }
+                      : { level: row.name, discount: Number(val) },
+                  );
+                }}
+              >
+                {row.id || row.name}{" "}
+                {row.id && !row.applied ? (
+                  "Belum mendaftar"
+                ) : (
+                  <>
+                    <input
+                      name="value"
+                      required={!row.id}
+                      type={row.id ? "text" : "number"}
+                      placeholder={
+                        row.id
+                          ? "Regular / Silver / Gold / Platinum / Enterprise"
+                          : "Diskon %"
+                      }
+                      defaultValue={row.level ?? row.discount}
+                    />
+                    <button disabled={busy}>Simpan</button>
+                  </>
+                )}
+              </form>
+            ) : (
+              <pre className="whitespace-pre-wrap">
+                {JSON.stringify(row, null, 2)}
+              </pre>
+            )}
+          </div>
+        ))}
+    </>
+  );
+}

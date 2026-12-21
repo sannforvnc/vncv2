@@ -1,0 +1,204 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"github.com/jackc/pgx/v5"
+	"net/http"
+	"os"
+	"strings"
+)
+
+type config struct{ Service, Account, Key, Secret, Sender string }
+
+func vault() (cipher.AEAD, error) {
+	k, e := base64.StdEncoding.DecodeString(os.Getenv("MASTER_KEY_BASE64"))
+	if e != nil || len(k) != 32 {
+		return nil, invalid
+	}
+	b, e := aes.NewCipher(k)
+	if e != nil {
+		return nil, e
+	}
+	return cipher.NewGCMWithRandomNonce(b)
+}
+func request(ctx context.Context, endpoint, key, id string, payload, out any) error {
+	var body []byte
+	method := "GET"
+	if payload != nil {
+		var e error
+		body, e = json.Marshal(payload)
+		if e != nil {
+			return e
+		}
+		method = "POST"
+	}
+	req, e := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(body))
+	if e != nil {
+		return e
+	}
+	if endpoint == "https://api.smtp2go.com/v3/email/send" {
+		req.Header.Set("X-Smtp2go-Api-Key", key)
+	} else {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
+	if id != "" {
+		req.Header.Set("Idempotency-Key", id)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, e := client.Do(req)
+	if e != nil {
+		return invalid
+	}
+	defer res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		return invalid
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
+const payments = "https://api.fintar.id/v1/transactions"
+
+type provider interface {
+	Inventory(context.Context, string) (M, error)
+}
+type ocean struct{}
+
+func (ocean) Inventory(ctx context.Context, key string) (M, error) {
+	var a struct {
+		Account struct {
+			Limit  int `json:"droplet_limit"`
+			Status string
+		}
+	}
+	var d struct{ Meta struct{ Total *int } }
+	const base = "https://api.digitalocean.com/v2/"
+	if request(ctx, base+"account", key, "", nil, &a) != nil || a.Account.Status != "active" || request(ctx, base+"droplets?per_page=1", key, "", nil, &d) != nil || d.Meta.Total == nil {
+		return nil, invalid
+	}
+	return M{"limit": a.Account.Limit, "used": *d.Meta.Total, "slots": max(0, a.Account.Limit-*d.Meta.Total)}, nil
+}
+func configure(r *http.Request, u user) error {
+	ctx := r.Context()
+	var c config
+	if u.Role != "superadmin" || read(r, &c) != nil || c.Key == "" {
+		return invalid
+	}
+	_, e := vault()
+	if e != nil {
+		return e
+	}
+	info := M{}
+	switch c.Service {
+	case "SMTP2GO":
+		return stageEmail(ctx, u, c)
+	case "Fintar":
+		if !strings.HasPrefix(c.Key, "ft_test_") || len(c.Secret) < 16 {
+			return invalid
+		}
+		var res M
+		if request(ctx, payments, c.Key, "", nil, &res) != nil || res == nil {
+			return invalid
+		}
+	case "DigitalOcean":
+		if strings.TrimSpace(c.Account) == "" || len(c.Account) > 80 {
+			return invalid
+		}
+		var p provider = ocean{}
+		info, e = p.Inventory(ctx, c.Key)
+		if e != nil {
+			return e
+		}
+		c.Service += ":" + c.Account
+	default:
+		return invalid
+	}
+	tx, e := db.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = saveConfig(ctx, tx, c, info); e != nil {
+		return e
+	}
+	return audit(ctx, tx, u, "API validated", info)
+}
+func saveConfig(ctx context.Context, tx pgx.Tx, c config, info M) error {
+	box, e := vault()
+	if e != nil {
+		return e
+	}
+	raw, e := json.Marshal(c)
+	if e != nil {
+		return e
+	}
+	var version int
+	e = tx.QueryRow(ctx, "select coalesce(max(version),0)+1 from settings where service=$1", c.Service).Scan(&version)
+	if e != nil {
+		return e
+	}
+	encrypted := box.Seal(nil, nil, raw, []byte(fmt.Sprint(c.Service, "/", version)))
+	_, e = tx.Exec(ctx, "insert into settings(service,version,secret) values($1,$2,$3)", c.Service, version, encrypted)
+	if e != nil {
+		return e
+	}
+	if strings.HasPrefix(c.Service, "DigitalOcean:") {
+		_, e = tx.Exec(ctx, `insert into provider_accounts(service,version,inventory) values($1,$2,$3) on conflict(service) do update set version=excluded.version,inventory=excluded.inventory,synced=now(),failure=null`, c.Service, version, info)
+		if e != nil {
+			return e
+		}
+	}
+	info["service"] = c.Service
+	info["version"] = version
+	return nil
+}
+func current(ctx context.Context, service string) (c config, e error) {
+	b, e := vault()
+	if e != nil {
+		return
+	}
+	var raw []byte
+	var version int
+	e = db.QueryRow(ctx, "select version,secret from settings where service=$1 order by version desc limit 1", service).Scan(&version, &raw)
+	if e != nil {
+		return c, invalid
+	}
+	data, e := b.Open(nil, nil, raw, []byte(fmt.Sprint(service, "/", version)))
+	if e != nil {
+		return
+	}
+	e = json.Unmarshal(data, &c)
+	return
+}
+
+// Version fencing prevents an old sync from overwriting a new credential's inventory.
+func syncAccount(ctx context.Context, service string) error {
+	var version int
+	if e := db.QueryRow(ctx, "select version from provider_accounts where enabled and service=$1", service).Scan(&version); e != nil {
+		return invalid
+	}
+	c, e := current(ctx, service)
+	var info M
+	if e == nil {
+		info, e = ocean{}.Inventory(ctx, c.Key)
+	}
+	if e != nil {
+		if _, err := db.Exec(ctx, "update provider_accounts set failure='Sinkronisasi gagal' where service=$1 and version=$2", service, version); err != nil {
+			return err
+		}
+		return invalid
+	}
+	tag, e := db.Exec(ctx, "update provider_accounts set inventory=$1,synced=now(),failure=null where enabled and service=$2 and version=$3", info, service, version)
+	if e != nil {
+		return e
+	}
+	if tag.RowsAffected() != 1 {
+		return invalid
+	}
+	return nil
+}

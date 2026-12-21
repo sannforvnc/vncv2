@@ -1,0 +1,9 @@
+zetacloud.zeetasi.cloud, admin.zeetasi.cloud, api-zetav1.zeetasi.cloud, login.zeetasi.cloud, console.zeetasi.cloud, vnc.zeetasi.cloud {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+	reverse_proxy 127.0.0.1:8080
+}

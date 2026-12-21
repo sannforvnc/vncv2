@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import { api, rp } from "./main";
+import { Wallet, Receipt, Headphones, Bell, RefreshCw } from "lucide-react";
+type Order = {
+  id: string;
+  title: string;
+  amount: number;
+  status: string;
+  checkout?: string;
+  number?: number;
+  issued?: string;
+  days?: number;
+  expires?: string;
+  revoked: boolean;
+  renewal_price?: number;
+  renewal_days: number;
+};
+type RecordItem = {
+  body: string;
+  reply?: string;
+  id: number;
+  amount: number;
+  kind: string;
+  created: string;
+};
+const sections = [
+  ["Pesanan", Receipt],
+  ["Saldo", Wallet],
+  ["Tiket", Headphones],
+  ["Notifikasi", Bell],
+] as const;
+const date = (s: string) => new Date(s).toLocaleString("id-ID");
+export function Account() {
+  const [tab, T] = useState(0),
+    [orders, O] = useState<Order[]>([]),
+    [balance, B] = useState<number>(),
+    [records, R] = useState<RecordItem[]>([]),
+    [busy, W] = useState(false),
+    [error, E] = useState(""),
+    [invoice, I] = useState<Order>();
+  async function load(path?: string, payload?: unknown) {
+    W(true);
+    E("");
+    try {
+      if (path) await api(path, payload);
+      const [wallet, orders, entries] = await Promise.all([
+        api("wallet"),
+        api("orders"),
+        tab ? api(["", "ledger", "tickets", "notifications"][tab]) : [],
+      ]);
+      B(wallet[0].balance);
+      O(orders);
+      R(entries);
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      W(false);
+    }
+  }
+  useEffect(() => {
+    R([]);
+    load();
+  }, [tab]);
+  if (invoice)
+    return (
+      <section className="receipt">
+        <h2>ZetaCloud · Invoice #{invoice.number}</h2>
+        <p>Sandbox · {date(invoice.issued!)}</p>
+        <p>{invoice.id}</p>
+        <hr />
+        <b>{invoice.title}</b>
+        {invoice.days && <p>{invoice.days} hari</p>}
+        <strong>{rp(invoice.amount)}</strong>
+        <p>{invoice.status} · Simulasi, bukan bukti pembayaran riil.</p>
+        <div className="flex gap-4 print:hidden">
+          <button onClick={() => I(undefined)}>Kembali</button>
+          <button className="primary" onClick={() => window.print()}>
+            Cetak / PDF
+          </button>
+        </div>
+      </section>
+    );
+  return (
+    <>
+      <section className="panel flex justify-between">
+        <div>
+          <p>Saldo sandbox</p>
+          <strong>{balance === undefined ? "—" : rp(balance)}</strong>
+        </div>
+        <button disabled={busy} onClick={() => load()} aria-label="Muat ulang">
+          <RefreshCw size={18} />
+        </button>
+      </section>
+      <div className="flex flex-wrap gap-2">
+        {sections.map(([name, Icon], i) => (
+          <button
+            disabled={busy}
+            key={name}
+            className={tab === i ? "primary" : "outline"}
+            onClick={() => {
+              R([]);
+              T(i);
+            }}
+          >
+            <Icon size={16} />
+            {name}
+          </button>
+        ))}
+      </div>
+      {busy && <p>Memproses…</p>}
+      {error && <p role="alert">{error}</p>}
+      {tab === 0 &&
+        orders.map((o) => (
+          <article key={o.id} className="panel grid gap-3">
+            <b>
+              {o.title} · {rp(o.amount)}
+            </b>
+            <p>{o.status} · Sandbox</p>
+            {o.status === "pending" && o.checkout && (
+              <a className="outline" href={o.checkout}>
+                Bayar di Fintar (uji)
+              </a>
+            )}
+            {o.expires && (
+              <p>
+                {o.revoked ? "Dicabut" : "Akhir simulasi: " + date(o.expires)}
+              </p>
+            )}
+            {!!o.renewal_price && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={async () => {
+                  const key = "renew:" + o.id + ":" + o.expires;
+                  if (
+                    confirm("Gunakan saldo uji " + rp(o.renewal_price!) + "?")
+                  )
+                    await load("renew", {
+                      order: o.id,
+                      id: (sessionStorage[key] ??= crypto.randomUUID()),
+                      price: o.renewal_price,
+                    });
+                }}
+              >
+                Perpanjang {o.renewal_days} hari · {rp(o.renewal_price)}
+              </button>
+            )}
+            {o.number && (
+              <button onClick={() => I(o)}>Invoice #{o.number}</button>
+            )}
+          </article>
+        ))}
+      {tab === 1 && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            W(true);
+            E("");
+            try {
+              const res = await api("checkout", {
+                name: f.get("name"),
+                topup: Number(f.get("amount")),
+                id: crypto.randomUUID(),
+              });
+              location.assign(res.url);
+            } catch (e) {
+              E((e as Error).message);
+            } finally {
+              W(false);
+            }
+          }}
+        >
+          <label>
+            Nama
+            <input name="name" required maxLength={100} />
+          </label>
+          <label>
+            Nominal uji (Rp10.000 – Rp10.000.000)
+            <input
+              name="amount"
+              type="number"
+              min={10000}
+              max={10000000}
+              required
+            />
+          </label>
+          <button className="primary" disabled={busy}>
+            Top up QRIS sandbox
+          </button>
+        </form>
+      )}
+      {tab === 2 && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            load("tickets", { body: new FormData(f).get("body") });
+            f.reset();
+          }}
+        >
+          <label>
+            Pesan dukungan
+            <input name="body" maxLength={1000} required pattern=".*\S.*" />
+          </label>
+          <button className="primary" disabled={busy}>
+            Kirim tiket
+          </button>
+        </form>
+      )}
+      {records.map((r, i) => (
+        <section className="panel break-words" key={i}>
+          {tab === 1 ? r.kind + " · " + rp(r.amount) : r.body}
+          <p>{tab === 2 ? r.reply || "Menunggu jawaban" : date(r.created)}</p>
+        </section>
+      ))}
+      {!error && !busy && !(tab ? records : orders).length && (
+        <p>Belum ada data.</p>
+      )}
+    </>
+  );
+}

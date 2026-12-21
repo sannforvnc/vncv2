@@ -1,0 +1,279 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/time/rate"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+)
+
+type M = map[string]any
+type user struct {
+	ID, Email, Role string
+	EmailConfirmed  string `json:"email_confirmed_at"`
+}
+
+func (u user) admin() bool { return u.Role == "superadmin" || u.Role == "administrator" }
+
+var db *pgxpool.Pool
+var authURL = os.Getenv("SUPABASE_URL")
+var anon = os.Getenv("SUPABASE_PUBLISHABLE_KEY")
+var client = &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+func authenticate(r *http.Request) (u user, ok bool) {
+	token := r.Header.Get("Authorization")
+	if !strings.HasPrefix(token, "Bearer ") || anon == "" {
+		return
+	}
+	req, e := http.NewRequestWithContext(r.Context(), "GET", authURL+"/auth/v1/user", nil)
+	if e != nil {
+		return
+	}
+	req.Header.Set("Authorization", token)
+	req.Header.Set("apikey", anon)
+	res, e := client.Do(req)
+	if e != nil {
+		return
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&u) != nil || u.ID == "" || u.EmailConfirmed == "" {
+		return
+	}
+	_, e = db.Exec(r.Context(), "insert into profiles(id,contact) values($1,$2) on conflict(id) do update set contact=excluded.contact where profiles.contact is distinct from excluded.contact", u.ID, u.Email)
+	if e == nil {
+		e = db.QueryRow(r.Context(), "select role from profiles where id=$1", u.ID).Scan(&u.Role)
+	}
+	return u, e == nil
+}
+func rows(ctx context.Context, q string, args ...any) (any, error) {
+	rs, e := db.Query(ctx, q, args...)
+	if e != nil {
+		return nil, e
+	}
+	return pgx.CollectRows(rs, pgx.RowToMap)
+}
+
+var invalid = errors.New("invalid")
+
+func read(r *http.Request, v any) error {
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if d.Decode(v) != nil {
+		return invalid
+	}
+	return nil
+}
+func reply(w http.ResponseWriter, v any, e error) {
+	if e != nil {
+		if errors.Is(e, invalid) {
+			http.Error(w, "Data tidak valid atau layanan belum tersedia", 422)
+		} else {
+			slog.Error("operation failed", "type", http.StatusText(500))
+			http.Error(w, "Operasi gagal. Periksa data dan coba lagi.", 500)
+		}
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(v)
+}
+func api(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	path := r.URL.Path
+	w.Header().Set("Cache-Control", "no-store")
+	r.Body = http.MaxBytesReader(w, r.Body, 65536)
+	if path == "/api/health" {
+		reply(w, M{"database": "ok"}, db.Ping(ctx))
+		return
+	}
+	if path == "/api/config" {
+		reply(w, M{"url": authURL, "key": anon}, nil)
+		return
+	}
+	if path == "/api/products" {
+		v, e := rows(ctx, "select id,category,title,description,cpu,ram,days,price,status,stock,version from products where status in ('simulation','published') order by id")
+		reply(w, v, e)
+		return
+	}
+	if path == "/api/webhook" && r.Method == "POST" {
+		reply(w, nil, webhook(r))
+		return
+	}
+	u, ok := authenticate(r)
+	if !ok {
+		http.Error(w, "Masuk dengan akun terverifikasi", 401)
+		return
+	}
+	if strings.HasPrefix(path, "/api/admin/") && !u.admin() {
+		http.Error(w, "Akses ditolak", 403)
+		return
+	}
+	v, e := private(r, u)
+	reply(w, v, e)
+}
+func private(r *http.Request, u user) (any, error) {
+	ctx := r.Context()
+	switch r.Method + " " + r.URL.Path {
+	case "GET /api/admin/email", "POST /api/admin/email":
+		return emailAdmin(r, u)
+	case "GET /api/me":
+		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
+	case "GET /api/orders":
+		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,i.number,i.issued,s.expires,s.revoked,
+ case when s.expires>now() and not s.revoked and p.status='published' and p.price-p.price*coalesce(l.discount,0)/100>=p.floor_price then p.price-p.price*coalesce(l.discount,0)/100 end renewal_price,p.days renewal_days
+ from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
+ left join products p on p.id=o.product join profiles a on a.id=o.owner_id left join levels l on l.name=a.level
+ where o.owner_id=$1 order by o.created desc`, u.ID)
+	case "POST /api/apply":
+		_, e := db.Exec(ctx, "update profiles set applied=true where id=$1", u.ID)
+		return nil, e
+	case "GET /api/admin/monitor":
+		return monitor(ctx)
+	case "GET /api/admin/products":
+		return rows(ctx, "select * from products order by id")
+	case "GET /api/admin/customers":
+		return rows(ctx, "select id,role,level,applied from profiles order by applied desc")
+	case "GET /api/admin/levels":
+		return rows(ctx, "select * from levels order by discount")
+	case "GET /api/admin/orders":
+		return rows(ctx, "select *,amount-cost-fee as gross_after_fee from orders order by created desc")
+	case "GET /api/admin/logs":
+		return rows(ctx, "select * from audit_logs order by id desc limit 100")
+	case "GET /api/admin/settings":
+		return rows(ctx, "select service,version,created from settings order by created desc")
+	case "POST /api/admin/sync":
+		var x struct{ Service string }
+		if u.Role != "superadmin" || read(r, &x) != nil {
+			return nil, invalid
+		}
+		return nil, syncAccount(ctx, x.Service)
+	case "POST /api/admin/settings":
+		return nil, configure(r, u)
+	case "POST /api/checkout":
+		return checkout(r, u)
+	}
+	switch r.URL.Path {
+	case "/api/admin/accounts", "/api/admin/tickets", "/api/admin/refund", "/api/admin/analytics", "/api/tickets", "/api/notifications", "/api/wallet", "/api/ledger", "/api/renew":
+		return business(r, u)
+	}
+	if !u.admin() || r.Method != "POST" {
+		return nil, invalid
+	}
+	tx, e := db.Begin(ctx)
+	if e != nil {
+		return nil, e
+	}
+	defer tx.Rollback(ctx)
+	var detail any
+	switch r.URL.Path {
+	case "/api/admin/product":
+		var p struct {
+			ID, CPU, RAM, Days, Stock, Version   int
+			Title, Category, Description, Status string
+			Price, Cost, Floor_price             *int64
+		}
+		if read(r, &p) != nil || p.CPU < 0 || p.RAM < 0 {
+			return nil, invalid
+		}
+		args := []any{p.Title, p.Category, p.Description, p.CPU, p.RAM, p.Days, p.Stock, p.Status, p.Price, p.Cost, p.Floor_price}
+		q := "insert into products(title,category,description,cpu,ram,days,stock,status,price,cost,floor_price) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"
+		if p.ID != 0 {
+			q = "update products set (title,category,description,cpu,ram,days,stock,status,price,cost,floor_price,version)=($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,version+1) where id=$12 and version=$13"
+			args = append(args, p.ID, p.Version)
+		}
+		e = tx.QueryRow(ctx, q+" returning id", args...).Scan(&p.ID)
+		detail = p
+	case "/api/admin/level":
+		var l struct {
+			ID, Level string
+			Discount  int
+		}
+		if read(r, &l) != nil {
+			return nil, invalid
+		}
+		if l.ID == "" {
+			e = tx.QueryRow(ctx, "update levels set discount=$1 where name=$2 returning name", l.Discount, l.Level).Scan(&l.Level)
+		} else {
+			e = tx.QueryRow(ctx, "update profiles set level=nullif($1,'') where id=$2 and applied returning level is not null", l.Level, l.ID).Scan(new(bool))
+		}
+		detail = l
+	case "/api/admin/coupon":
+		var c struct {
+			Code               string
+			Percent, Remaining int
+			Expires            time.Time
+		}
+		if read(r, &c) != nil || c.Code == "" || c.Remaining < 1 || !c.Expires.After(time.Now()) {
+			return nil, invalid
+		}
+		_, e = tx.Exec(ctx, "insert into coupons values($1,$2,$3,$4)", c.Code, c.Percent, c.Remaining, c.Expires)
+		detail = c
+	default:
+		return nil, invalid
+	}
+	if e != nil {
+		return nil, e
+	}
+	return nil, audit(ctx, tx, u, r.URL.Path, detail)
+}
+func audit(ctx context.Context, tx pgx.Tx, u user, action string, detail any) error {
+	_, e := tx.Exec(ctx, "insert into audit_logs(actor,action,detail) values($1,$2,$3)", u.ID, action, detail)
+	if e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+func main() {
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer cancel()
+	if anon != "" && (!strings.HasPrefix(anon, "sb_publishable_") || !strings.HasPrefix(authURL, "https://")) {
+		panic("expected HTTPS and a Supabase publishable key")
+	}
+	cfg, e := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+	if e != nil {
+		panic("database configuration")
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = "zeta,public"
+	db, e = pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil || db.Ping(ctx) != nil {
+		panic("database unavailable")
+	}
+	defer db.Close()
+	go worker(ctx)
+	go mailWorker(ctx)
+	go providerWorker(ctx)
+	router := chi.NewRouter()
+	router.Use(middleware.RequestID, middleware.Recoverer)
+	limit := rate.NewLimiter(80, 160)
+	router.HandleFunc("/api/*", func(w http.ResponseWriter, r *http.Request) {
+		if !limit.Allow() {
+			http.Error(w, "Coba lagi nanti", 429)
+			return
+		}
+		api(w, r)
+	})
+	router.Handle("/*", http.FileServer(http.Dir("dist")))
+	s := http.Server{Addr: "127.0.0.1:8080", Handler: router, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 35 * time.Second}
+	go func() {
+		if e := s.ListenAndServe(); e != nil && !errors.Is(e, http.ErrServerClosed) {
+			slog.Error("listen failed")
+			cancel()
+		}
+	}()
+	<-ctx.Done()
+	stop, end := context.WithTimeout(context.Background(), 10*time.Second)
+	defer end()
+	if s.Shutdown(stop) != nil {
+		slog.Error("shutdown timeout")
+	}
+}

@@ -1,0 +1,100 @@
+@import "tailwindcss";
+:root {
+  color-scheme: dark;
+  --bg: #080b15;
+  --panel: #101523;
+  --line: #23293b;
+  --text: #f7f8ff;
+  --muted: #9da9c1;
+  --accent: #a297ff;
+  --brand: #6755ef;
+  font:
+    15px Inter,
+    Arial,
+    sans-serif;
+}
+:root.light {
+  color-scheme: light;
+  --bg: #f6f7fc;
+  --panel: white;
+  --line: #dbe0ed;
+  --text: #141730;
+  --muted: #54607a;
+  --accent: #5842d1;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+button,
+a,
+select {
+  cursor: pointer;
+  transition: 0.18s;
+}
+button,
+a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 550;
+}
+button:hover,
+a:hover {
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.primary,
+.outline,
+input,
+select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 17px;
+  background: var(--panel);
+}
+.primary {
+  background: linear-gradient(115deg, #7660ff, #5744d6);
+  border-color: #8775ff;
+  color: white;
+}
+.primary:hover {
+  filter: brightness(1.14);
+  color: white;
+}
+small,
+p,
+label {
+  color: var(--muted);
+  line-height: 1.6;
+}
+svg {
+  flex-shrink: 0;
+}
+input,
+select {
+  color: var(--text);
+  min-width: 0;
+  max-width: 100%;
+}
+label input,
+label select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+h2 {
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.7px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 24px;
+}

@@ -1,0 +1,11 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+# Deployment privat
+
+1. Pilih host terisolasi. Sediakan dependensi dan basis data sesuai INSTALLATION.md. Jalankan aplikasi sebagai pengguna khusus dari current/. Port backend 127.0.0.1:8080. Jangan buka port database atau backend ke publik.
+2. Caddyfile memetakan zetacloud, admin, api-zetav1, login, console, vnc di bawah zeetasi.cloud ke backend yang sama. Ini belum memisahkan aplikasi per domain. Jalankan caddy validate --config Caddyfile. scripts/test-proxy.sh memakai sertifikat sementara dan resolusi lokal untuk menguji keenam rute pada 18443 tanpa mengubah DNS.
+3. Untuk staging yang berwenang, periksa A/AAAA, akses masuk 80/443, kebijakan firewall, TLS, renewal dan redirect OAuth sebelum membuka trafik. Jangan mengekspos sandbox ke publik. Autentikasi lintas subdomain belum tersedia.
+4. Jalankan scripts/health-check.sh setelah startup. Endpoint ini hanya memeriksa koneksi database. Uji login, daftar produk dan transaksi uji sebelum mempertimbangkan cutover.
+5. scripts/update.sh membuat rilis baru dengan backup sebelum migrasi. Hentikan penulisan selama pembaruan. Restart dari current/ setelah mengecek rilis. scripts/update.sh --rollback memilih aplikasi sebelumnya tanpa membalik data; gunakan hanya bila skema kompatibel.
+
+Belum ada pemasangan otomatis dependency OS, systemd, Docker, firewall atau sertifikat publik. Uji lokal memakai Ubuntu 26.04 dengan sandbox-init, bukan target produksi 22.04/24.04.

@@ -1,0 +1,297 @@
+package main
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func signed(raw string, ts int64) string {
+	mac := hmac.New(sha256.New, []byte("synthetic-signing-secret"))
+	fmt.Fprintf(mac, "%d.%s", ts, raw)
+	return fmt.Sprintf("t=%d,v1=00,v1=%x", ts, mac.Sum(nil))
+}
+func TestSignature(t *testing.T) {
+	h := signed("{}", 1000)
+	if !verified([]byte("{}"), h, "synthetic-signing-secret", 1300) || verified([]byte("{}"), h, "synthetic-signing-secret", 1301) || verified([]byte("{ }"), h, "synthetic-signing-secret", 1000) {
+		t.Fatal("signature check")
+	}
+}
+
+type mockAPI struct{}
+
+const owner = "20000000-0000-4000-8000-000000000001"
+const buyer = "20000000-0000-4000-8000-000000000002"
+
+func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
+	var body string
+	switch r.URL.Host + r.URL.Path {
+	case "mock.test/auth/v1/user":
+		body = fmt.Sprintf(`{"id":%q,"email":"a@example.test","email_confirmed_at":"2026-01-01"}`, strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	case "api.digitalocean.com/v2/account":
+		body = `{"account":{"droplet_limit":10,"status":"active"}}`
+	case "api.digitalocean.com/v2/droplets":
+		body = `{"meta":{"total":4}}`
+	case "api.smtp2go.com/v3/email/send":
+		if r.Header.Get("X-Smtp2go-Api-Key") == "rejected" {
+			body = `{"data":{"succeeded":0,"failed":1}}`
+			break
+		}
+		if r.Header.Get("X-Smtp2go-Api-Key") != "smtp-fixture" {
+			return nil, invalid
+		}
+		body = `{"data":{"succeeded":1,"failed":0}}`
+	case "api.fintar.id/v1/transactions/payreq_mock":
+		body = `{"id":"payreq_mock","livemode":false,"external_id":"30000000-0000-4000-8000-000000000001","amount":21600,"currency":"IDR","status":"succeeded"}`
+	case "api.fintar.id/v1/transactions":
+		body = "{}"
+		if r.Method == "POST" {
+			if strings.HasPrefix(r.Header.Get("Idempotency-Key"), "40000000") {
+				body = `{"id":"payreq_concurrent","livemode":false,"amount":21600,"checkout_url":"https://api.fintar.id/p/mock"}`
+				break
+			}
+			if strings.HasSuffix(r.Header.Get("Idempotency-Key"), "003") {
+				body = `{"id":"payreq_top","livemode":false,"amount":50000,"checkout_url":"https://api.fintar.id/p/mock"}`
+				break
+			}
+			body = `{"id":"payreq_mock","livemode":false,"amount":21600,"checkout_url":"https://api.fintar.id/p/mock"}`
+		}
+	default:
+		return nil, invalid
+	}
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+func TestMarketplace(t *testing.T) {
+	if os.Getenv("ZETA_TEST") != "1" {
+		t.Skip("requires disposable local zeta_test")
+	}
+	ctx := t.Context()
+	var e error
+	name := os.Getenv("ZETA_TEST_DB")
+	if name == "" {
+		name = "zeta_test"
+	}
+	if !strings.HasPrefix(name, "zeta_test") || strings.Trim(name, "abcdefghijklmnopqrstuvwxyz0123456789_") != "" {
+		t.Fatal("invalid database name")
+	}
+	db, e = pgxpool.New(ctx, "postgres:///"+name+"?host=/var/run/postgresql&search_path=zeta,public")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	t.Setenv("MASTER_KEY_BASE64", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	client.Transport = mockAPI{}
+	authURL = "https://mock.test"
+	anon = "synthetic"
+	exec := func(q string) {
+		t.Helper()
+		if _, e := db.Exec(ctx, q); e != nil {
+			t.Fatal(e)
+		}
+	}
+	var empty bool
+	if e = db.QueryRow(ctx, "select not exists(select from auth.users) and not exists(select from settings)").Scan(&empty); e != nil || !empty {
+		t.Fatal("use a fresh disposable zeta_test database")
+	}
+
+	exec(fmt.Sprintf("insert into auth.users values('%s'),('%s');insert into profiles(id,role,level) values('%s','superadmin',null),('%s','customer','Gold')", owner, buyer, owner, buyer))
+	call := func(id, path string, v any, status int) string {
+		t.Helper()
+		b, _ := json.Marshal(v)
+		method := "POST"
+		if v == nil {
+			method = "GET"
+		}
+		r := httptest.NewRequest(method, "/api/"+path, bytes.NewReader(b))
+		r.Header.Set("Authorization", "Bearer "+id)
+		if path == "webhook" {
+			r.Header.Set("Fintar-Signature-V1", signed(string(b), time.Now().Unix()))
+		}
+		w := httptest.NewRecorder()
+		api(w, r)
+		if w.Code != status {
+			t.Fatalf("%s status %d: %s", path, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	call(buyer, "admin/products", nil, 403)
+	for _, account := range []string{"a", "b"} {
+		call(owner, "admin/settings", M{"service": "DigitalOcean", "account": account, "key": "mock-ocean"}, 200)
+	}
+	call(owner, "admin/settings", M{"service": "Fintar", "key": "ft_test_mock", "secret": "synthetic-signing-secret"}, 200)
+	p := M{"category": "Digital", "title": "Test", "price": 30000, "cost": 15000, "floor_price": 20000, "stock": 1, "days": 30, "status": "published"}
+	call(owner, "admin/product", p, 200)
+	var product int
+	if e = db.QueryRow(ctx, "select id from products where title='Test'").Scan(&product); e != nil {
+		t.Fatal(e)
+	}
+	call(owner, "admin/coupon", M{"code": "SALE", "percent": 10, "remaining": 1, "expires": time.Now().Add(time.Hour)}, 200)
+	id := "30000000-0000-4000-8000-000000000001"
+	input := M{"id": id, "product": product, "version": 1, "coupon": "SALE", "name": "Sandbox", "price": 1}
+	call(buyer, "checkout", input, 422)
+	delete(input, "price")
+	call(buyer, "checkout", input, 200)
+	call(buyer, "checkout", input, 200)
+	input["id"] = "30000000-0000-4000-8000-000000000002"
+	call(buyer, "checkout", input, 422)
+	exec("update orders set check_after=now()")
+	if e = reconcile(ctx); e != nil {
+		t.Fatal(e)
+	}
+	event := M{"type": "payment.paid", "id": "evt_test", "livemode": false, "data": M{"currency": "IDR", "amount": 21600, "external_id": id, "payment_request_id": "payreq_mock", "status": "succeeded"}}
+	call("", "webhook", event, 200)
+	call("", "webhook", event, 200)
+	p["id"] = product
+	p["version"] = 2
+	p["price"] = 45000
+	p["stock"] = 0
+	call(owner, "admin/product", p, 200)
+	catalog := call("", "products", nil, 200)
+	if strings.Contains(catalog, "cost") || !strings.Contains(catalog, "45000") {
+		t.Fatal(catalog)
+	}
+	var ok bool
+	e = db.QueryRow(ctx, "select (select count(*) from provisioning_jobs)=1 and (select amount from orders)=21600 and (select remaining from coupons)=0 and (select count(*) from settings)=3").Scan(&ok)
+	if e != nil || !ok {
+		t.Fatal("inconsistent order", e)
+	}
+	exec(fmt.Sprintf("insert into orders(id,owner_id,product,title,amount,cost,live,created) values(gen_random_uuid(),'%s',%d,'stale',45000,15000,false,now()-interval '1 hour')", buyer, product))
+	if e = recoverAttempt(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if e = db.QueryRow(ctx, "select stock=1 from products where title='Test'").Scan(&ok); e != nil || !ok {
+		t.Fatal("stock recovery", e)
+	}
+
+	exec("update provider_accounts set check_after=now()")
+	if e = syncDue(ctx); e != nil {
+		t.Fatal(e)
+	}
+	pulse(ctx, "provider", true)
+	call(owner, "admin/monitor", nil, 200)
+	call(owner, "admin/sync", M{"service": "DigitalOcean:a"}, 200)
+	call(owner, "admin/accounts", M{"service": "DigitalOcean:a", "enabled": false, "priority": 7}, 200)
+	call(owner, "admin/sync", M{"service": "DigitalOcean:a"}, 422)
+	call(buyer, "tickets", M{"body": "Need support"}, 200)
+	call(owner, "admin/tickets", M{"ticket": 1, "body": "Answered"}, 200)
+	if !strings.Contains(call(buyer, "tickets", nil, 200), "Answered") || strings.Contains(call(owner, "tickets", nil, 200), "Answered") {
+		t.Fatal("ticket visibility")
+	}
+	if !strings.Contains(call(buyer, "orders", nil, 200), "36000") {
+		t.Fatal("renewal price")
+	}
+	renew := M{"order": id, "price": 36000, "id": "30000000-0000-4000-8000-000000000004"}
+	call(buyer, "renew", renew, 422)
+	top := "30000000-0000-4000-8000-000000000003"
+	call(buyer, "checkout", M{"id": top, "name": "Test", "topup": 50000}, 200)
+	event["id"] = "evt_top"
+	event["data"] = M{"currency": "IDR", "amount": 50000, "external_id": top, "payment_request_id": "payreq_top", "status": "succeeded"}
+	call("", "webhook", event, 200)
+	call("", "webhook", event, 200)
+	call(owner, "renew", renew, 422)
+	call(buyer, "renew", renew, 200)
+	call(buyer, "renew", renew, 200)
+	call(owner, "admin/refund", M{"order": id}, 422)
+	if !strings.Contains(call(buyer, "wallet", nil, 200), "14000") {
+		t.Fatal("incorrect renewal debit")
+	}
+	call(owner, "admin/analytics", nil, 200)
+	exec(fmt.Sprintf("insert into orders(id,owner_id,product,title,amount,cost,live,status) values('30000000-0000-4000-8000-000000000005','%s',%d,'refund',5000,2000,false,'paid');insert into subscriptions(order_id,expires) values('30000000-0000-4000-8000-000000000005',now())", buyer, product))
+	refund := M{"order": "30000000-0000-4000-8000-000000000005"}
+	call(buyer, "admin/refund", refund, 403)
+	call(owner, "admin/refund", refund, 200)
+	call(owner, "admin/refund", refund, 200)
+	if !strings.Contains(call(buyer, "wallet", nil, 200), "19000") {
+		t.Fatal("duplicate refund")
+	}
+	if e = db.QueryRow(ctx, "select (select count(*) from invoices)=3 and (select count(*) from wallet_transactions)=3 and (select count(*) from subscriptions where expires>now()+interval '59 days')=1").Scan(&ok); e != nil || !ok {
+		t.Fatal("ledger invariant", e)
+	}
+
+	smtp := M{"service": "SMTP2GO", "sender": "test@example.test", "key": "smtp-fixture"}
+	call(owner, "admin/settings", smtp, 200)
+	if e = processEmail(ctx); e != nil {
+		t.Fatal(e)
+	}
+	call(buyer, "tickets", M{"body": "Second"}, 200)
+	call(owner, "admin/tickets", M{"ticket": 2, "body": "Second reply"}, 200)
+	if e = processEmail(ctx); e != nil {
+		t.Fatal(e)
+	}
+	smtp["key"] = "rejected"
+	call(owner, "admin/settings", smtp, 200)
+	for range 5 {
+		exec("update email_queue set next_run=now() where state='queued'")
+		if e = processEmail(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	c, e := current(ctx, "SMTP2GO")
+	if e != nil || c.Key != "smtp-fixture" {
+		t.Fatal("failed rotation replaced active credential")
+	}
+	if e = db.QueryRow(ctx, "select count(*) filter(where state='accepted')=2 and count(*) filter(where state='dead')=1 from email_queue").Scan(&ok); e != nil || !ok {
+		t.Fatal("retry policy", e)
+	}
+	call(buyer, "admin/email", nil, 403)
+	call(owner, "admin/email", nil, 200)
+	// 16 competing sandbox customers' requests for one available sale.
+	exec("update products set stock=1,version=10,price=27000 where title='Test'")
+	results := make(chan int, 16)
+	for i := range 16 {
+		go func() {
+			b, _ := json.Marshal(M{"id": fmt.Sprintf("40000000-0000-4000-8000-%012d", i+10), "product": product, "version": 10, "name": "Load"})
+			r := httptest.NewRequest("POST", "/api/checkout", bytes.NewReader(b))
+			w := httptest.NewRecorder()
+			r.Header.Set("Authorization", "Bearer "+buyer)
+			api(w, r)
+			results <- w.Code
+		}()
+	}
+	successes := 0
+	for range 16 {
+		switch code := <-results; code {
+		case 200:
+			successes++
+		case 422:
+		default:
+			t.Errorf("checkout status %d", code)
+		}
+	}
+	if successes != 1 {
+		t.Fatalf("concurrent checkouts succeeded: %d", successes)
+	}
+	var winner string
+	if e = db.QueryRow(ctx, "select id from orders where payment_id='payreq_concurrent'").Scan(&winner); e != nil {
+		t.Fatal(e)
+	}
+	event["id"] = "evt_concurrent"
+	event["data"] = M{"currency": "IDR", "amount": 21600, "external_id": winner, "payment_request_id": "payreq_concurrent", "status": "succeeded"}
+	call("", "webhook", event, 200)
+	call("", "webhook", event, 200)
+	if e = db.QueryRow(ctx, "select count(*)=1 from invoices where order_id=$1", winner).Scan(&ok); e != nil || !ok {
+		t.Fatal("webhook purchase", e)
+	}
+	exec("update email_queue set state='sending',next_run=now()-interval '3 minutes' where state='queued'")
+	if e = processEmail(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if e = db.QueryRow(ctx, "select count(*)=1 from email_queue where state='uncertain'").Scan(&ok); e != nil || !ok {
+		t.Fatal("ambiguous delivery", e)
+	}
+	if os.Getenv("ZETA_BROWSER") == "1" {
+		browserFlow(t, buyer)
+		browserFlow(t, owner)
+	}
+}

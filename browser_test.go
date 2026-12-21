@@ -1,0 +1,75 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+// Test-only auth fixture. The built SPA still uses the Supabase client and
+// the normal API, with mockAPI handling server-side identity verification.
+func browserFlow(t *testing.T, actor string) {
+	t.Helper()
+	h := http.NewServeMux()
+	h.HandleFunc("/api/", api)
+	h.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, M{"key": "public-fixture", "url": "http://" + r.Host}, nil)
+	})
+	h.HandleFunc("/auth/v1/token", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(M{"access_token": actor, "refresh_token": "fixture", "token_type": "bearer", "expires_in": 3600, "user": M{"id": actor, "email": "test@example.test"}})
+	})
+	h.Handle("/", http.FileServer(http.Dir("dist")))
+	s := httptest.NewServer(h)
+	defer s.Close()
+	run := func(args ...string) string {
+		t.Helper()
+		out, e := exec.CommandContext(t.Context(), "coderabbit-agent-browser", args...).CombinedOutput()
+		if e != nil {
+			t.Fatalf("browser %s: %s", args[0], out)
+		}
+		return string(out)
+	}
+	run("open", s.URL)
+	run("wait", "article")
+	run("click", ".login")
+	run("wait", "input[name=email]")
+	run("fill", "input[name=email]", "test@example.test")
+	run("fill", "input[name=password]", "fixture-only")
+	run("click", "form .primary")
+	wait := func(txt string) { t.Helper(); t.Log("waiting", txt); run("wait", "--text", txt) }
+	click := func(txt string) { t.Helper(); run("find", "role", "button", "click", "--name", txt, "--exact") }
+	wait("Dashboard")
+	run("click", ".login")
+	if actor == buyer {
+		wait("Rp19.000")
+		click("Invoice #1")
+		wait("Rp21.600")
+		click("Kembali")
+		click("Tiket")
+		wait("Answered")
+		click("Saldo")
+		wait("Top up QRIS sandbox")
+		click("Notifikasi")
+		wait("Refund dikreditkan")
+	} else {
+		click("Admin Control Center")
+		wait("Tambah produk")
+		click("Provider")
+		wait("DigitalOcean:a")
+		click("Dukungan")
+		wait("Answered")
+		click("Analitik sandbox")
+		wait("Kontribusi")
+		click("Antrean email")
+		wait("Diterima API")
+		click("Kesehatan")
+		wait("Webhook terakhir")
+	}
+	if !strings.Contains(run("eval", "document.documentElement.scrollWidth<=innerWidth"), "true") {
+		t.Fatal("viewport overflow")
+	}
+	run("eval", "localStorage.clear()")
+}
