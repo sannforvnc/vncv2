@@ -64,6 +64,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:d58678b5174e88523939d8007acdf668b0861ddcf38a5546e647595d6d5d65e1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:55dbab66a3b2a7f899e8e8302fb4f908c4e05c1145fa0e2189b036121387242a -->
+
 # Perubahan belum dirilis
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
@@ -100,6 +104,10 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 - 015: unggah game pelanggan diganti dengan pustaka superadmin, pemeriksa arsip, penyimpanan privat, persetujuan, pencabutan, profil egress, kontrol sentuh per versi dan probe jaringan MIDlet lokal.
 
 - 016: bootstrap GitHub dan build Docker, uji installer dari unduhan pada push, pemeriksaan Supabase Auth, jeda dan uji ulang integrasi pembayaran/email di admin.
+
+- Pesanan Digital, Cloud dan cPanel sandbox mendukung pengiriman manual kode uji terenkripsi, pemberitahuan, pembukaan satu kali dan pencabutan saat refund.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

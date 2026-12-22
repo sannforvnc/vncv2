@@ -6,6 +6,7 @@ const Player = lazy(() => import("./Player"));
 type Order = {
   category: string;
   terminal: boolean;
+  fulfillment?: string;
   live: boolean;
   id: string;
   title: string;
@@ -38,6 +39,7 @@ const sections = [
 ] as const;
 const date = (s: string) => new Date(s).toLocaleString("id-ID");
 export function Account() {
+  const [claim, showClaim] = useState<{ id: string; code: string }>();
   const [ssh, SSH] = useState("");
   const [playing, Play] = useState("");
   const [tab, T] = useState(0),
@@ -67,6 +69,7 @@ export function Account() {
     }
   }
   useEffect(() => {
+    showClaim(undefined);
     R([]);
     load();
   }, [tab]);
@@ -125,6 +128,7 @@ export function Account() {
             key={name}
             className={tab === i ? "primary" : "outline"}
             onClick={() => {
+              showClaim(undefined);
               R([]);
               T(i);
             }}
@@ -224,6 +228,48 @@ export function Account() {
                   Buka emulator
                 </button>
               )}
+            {claim?.id === o.id ? (
+              <section>
+                <p>Kode sandbox · simpan sebelum menutup</p>
+                <code className="break-all">{claim.code}</code>
+                <button onClick={() => showClaim(undefined)}>Tutup kode</button>
+              </section>
+            ) : o.fulfillment === "ready" &&
+              o.expires &&
+              Date.parse(o.expires) > Date.now() ? (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    !confirm(
+                      "Buka kode uji sekarang? Hanya dapat dibuka sekali.",
+                    )
+                  )
+                    return;
+                  W(true);
+                  E("");
+                  try {
+                    const result = await api("claim", { order: o.id });
+                    showClaim({ id: o.id, code: result.code });
+                    O((list) =>
+                      list.map((row) =>
+                        row.id === o.id
+                          ? { ...row, fulfillment: "claimed" }
+                          : row,
+                      ),
+                    );
+                  } catch (e) {
+                    E((e as Error).message);
+                  } finally {
+                    W(false);
+                  }
+                }}
+              >
+                Buka kode uji sekali
+              </button>
+            ) : (
+              o.fulfillment === "claimed" && <p>Kode uji sudah dibuka</p>
+            )}
             {o.number && (
               <button onClick={() => I(o)}>Invoice #{o.number}</button>
             )}

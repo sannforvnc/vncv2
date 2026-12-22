@@ -44,6 +44,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:9d9256f1db5e6405cec00f42e48410f3acbfdf6aa89989ccae35a013489c2f8a -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:36b12899a8128e5c2f03282dcca215985f3e26b828b2ed6d6dd43def3066a29c -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -89,6 +93,10 @@ GET admin/costs returns transaction economics, reviewed net and margin or null. 
 POST terminal {order} with authenticated owner returns an ephemeral ticket valid up to 20 seconds. GET console is an HTTPS WebSocket upgrade, same origin. First text frame carries ticket and password. Server sends ready, then binary terminal data; client sends binary input and resize JSON with rows and cols. Never log frames. No live provisioning workflow yet.
 
 POST /api/admin/integration (superadmin): service Fintar atau SMTP2GO, version integer aktif, action pause/resume/test. Jeda hanya berlaku pada checkout baru atau pengiriman reguler. Uji SMTP2GO masuk antrean kandidat dan membuat versi baru bila diterima. GET /api/admin/settings menampilkan latest dan paused tanpa kunci.
+
+POST /api/admin/delivery dengan order UUID dan code simulasi TEST- (9–256 byte) memerlukan superadmin. POST /api/claim dengan order UUID mengembalikan code sekali ke pemilik. Hanya order sandbox berbayar dengan langganan aktif. Kolom fulfillment pada daftar pesanan menampilkan ready/claimed dan bukan isi pengiriman.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

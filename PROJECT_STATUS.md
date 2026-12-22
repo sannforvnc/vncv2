@@ -72,6 +72,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:fb8d15b7b6b5f997e51b618869f759a4c6a7397e8996fc0a970a398d9cdc8daa -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dc8b335e0210333de847b3f879a118144ccd6b437a3adb0ef9d4b0c891819f37 -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -165,6 +169,12 @@ GitHub 48e889e: CI, security dan paket PASSED. B21 PASSED tahap dependensi Ubunt
 - B25 (P2 install.sh): mode unduh sebelumnya gagal tanpa REVISION. Bootstrap git + Docker ditambahkan; ShellCheck SC2329 fungsi cleanup diperbaiki dengan memanggilnya eksplisit. Uji lokal: ShellCheck, vet, build, lint, migrasi, race, API dan browser Chromium PASSED. Uji beban ringan katalog: 100/100 HTTP 200, 8 pekerja lokal. Restore paket PostgreSQL terpisah PASSED. Lihat ADMIN_GUIDE.md dan RELEASE_CHECKLIST.md.
 - B23 PASSED di runner CI 50858202841 (301413b). Probe clamd lokal dengan satu signature uji PASSED. Definisi produksi dan perangkat fisik belum tersedia.
 - 22 Desember 2026: TestPublicRoutes FAILED. DNS website, API, login, console gagal. VNC gagal HTTPS, admin TLS valid tetapi health gagal. Selesaikan DNS dan konfigurasi host, uji OAuth, gateway, email, penyedia dan reboot. Gerbang fitur sebelumnya tetap terbuka.
+
+### Pengiriman kode sandbox
+
+delivery.go, main.go, business.go, src/Admin.tsx, src/Account.tsx: pengiriman manual kode uji untuk Digital, Cloud, cPanel; penyimpanan terenkripsi dan pembukaan sekali per pesanan aktif. Refund menghapus isi pengiriman. marketplace_test.go dan browser_test.go PASSED (PostgreSQL 18, race, Chromium, identitas dan pembayaran tiruan). Akses akun lain dan pengiriman ganda ditolak. Verifikasi distributor, inventaris resmi, aktivasi dan pengiriman live masih terbuka.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

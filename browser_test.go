@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -121,6 +122,14 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 			wait("Invoice #1")
 		}
 		if !touch {
+			if os.Getenv("ZETA_PROBE") == "" {
+				wait("Buka kode uji sekali")
+				run("eval", "window.confirm=()=>true")
+				click("Buka kode uji sekali")
+				wait("TEST-browser")
+				click("Tutup kode")
+				wait("Kode uji sudah dibuka")
+			}
 			click("Konsol SSH")
 			wait("Hubungkan SSH")
 			run("fill", "input[name=ssh]", "fixture-only")
@@ -146,6 +155,13 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	} else {
 		click("Admin Control Center")
 		wait("Tambah produk")
+		if os.Getenv("ZETA_PROBE") == "" {
+			click("Pesanan")
+			wait("Kirim kode uji")
+			run("fill", "input[name=code]", "TEST-browser")
+			click("Kirim kode uji")
+			wait("Pengiriman: ready")
+		}
 		click("Integrasi")
 		wait("Checkout sandbox baru")
 		click("Uji koneksi")

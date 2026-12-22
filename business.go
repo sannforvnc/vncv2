@@ -162,7 +162,7 @@ func business(r *http.Request, u user) (any, error) {
 		if _, e = tx.Exec(ctx, "update orders set status='refunded' where id=$1", x.Order); e != nil {
 			return nil, e
 		}
-		if _, e = tx.Exec(ctx, "update provisioning_jobs set state='revoked' where order_id=$1", x.Order); e != nil {
+		if _, e = tx.Exec(ctx, "update provisioning_jobs set delivery=null,state='revoked' where order_id=$1", x.Order); e != nil {
 			return nil, e
 		}
 		if _, e = tx.Exec(ctx, "update products set stock=stock+1,version=version+1 where id=(select product from orders where id=$1)", x.Order); e != nil {

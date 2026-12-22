@@ -254,6 +254,22 @@ func TestMarketplace(t *testing.T) {
 	event := M{"type": "payment.paid", "id": "evt_test", "livemode": false, "data": M{"currency": "IDR", "amount": 21600, "external_id": id, "payment_request_id": "payreq_mock", "status": "succeeded"}}
 	call("", "webhook", event, 200)
 	call("", "webhook", event, 200)
+	issue := M{"order": id, "code": "TEST-ZetaItem"}
+	call(buyer, "admin/delivery", issue, 403)
+	call(owner, "admin/delivery", issue, 200)
+	call(owner, "admin/delivery", issue, 422)
+	for _, body := range []string{call(owner, "admin/logs", nil, 200), call(buyer, "orders", nil, 200), call(owner, "admin/orders", nil, 200)} {
+		if strings.Contains(body, "TEST-ZetaItem") {
+			t.Fatal("code in metadata")
+		}
+	}
+	claim := M{"order": id}
+	call(owner, "claim", claim, 422)
+	if !strings.Contains(call(buyer, "claim", claim, 200), "TEST-ZetaItem") {
+		t.Fatal("missing delivery")
+	}
+	call(buyer, "claim", claim, 422)
+	call(owner, "admin/delivery", issue, 422)
 	p["id"] = product
 	p["version"] = 2
 	p["price"] = 45000
@@ -496,8 +512,8 @@ func TestMarketplace(t *testing.T) {
 	}
 	consoleFlow(t, product, call)
 	if os.Getenv("ZETA_BROWSER") == "1" {
-		browserFlow(t, buyer, false)
 		browserFlow(t, owner, false)
+		browserFlow(t, buyer, false)
 	}
 	const partner = "50000000-0000-4000-8000-000000000001"
 	exec(fmt.Sprintf("insert into auth.users values('%s');insert into profiles(id,level) values('%s','Silver');update products set stock=5,version=25 where title='Test'", partner, partner))

@@ -857,6 +857,35 @@ export function Admin({
                 <p>
                   {row.id} · {row.status} · {row.live ? "Live" : "Sandbox"}
                 </p>
+                {row.fulfillment && <p>Pengiriman: {row.fulfillment}</p>}
+                {superadmin &&
+                  !row.live &&
+                  row.fulfillment === "sandbox" &&
+                  ["Digital", "Cloud", "cPanel"].includes(row.category) && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = e.currentTarget;
+                        const code = new FormData(f).get("code");
+                        f.reset();
+                        load("delivery", { order: row.id, code });
+                      }}
+                    >
+                      <label>
+                        Kode simulasi saja · tanpa kredensial atau lisensi asli
+                        <input
+                          name="code"
+                          type="password"
+                          autoComplete="off"
+                          required
+                          maxLength={256}
+                          pattern="TEST-\S{4,}"
+                          placeholder="TEST-…"
+                        />
+                      </label>
+                      <button disabled={busy}>Kirim kode uji</button>
+                    </form>
+                  )}
                 {row.status === "paid" &&
                   !row.live &&
                   row.kind === "purchase" && (

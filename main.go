@@ -202,8 +202,10 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select id,title,description,category,instructions,cover,version,bytes,compatibility,cardinality(endpoints)>0 online,owner_id from j2me_allowed where owner_id=$1 and order_id=$2 order by title,version", u.ID, r.URL.Query().Get("order"))
 	case "GET /api/me":
 		return rows(ctx, "select p.*,l.discount from profiles p left join levels l on level=name where id=$1", u.ID)
+	case "POST /api/admin/delivery", "POST /api/claim":
+		return delivery(r, u, r.URL.Path == "/api/admin/delivery")
 	case "GET /api/orders":
-		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,
+		return rows(ctx, `select o.id,o.title,o.amount,o.status,o.created,o.checkout,o.live,o.kind,o.days,o.category,i.number,i.issued,s.expires,s.revoked,(select state from provisioning_jobs where order_id=o.id) fulfillment,
  case when not o.live and s.expires>now() and not s.revoked and p.status='published' and quote(p,o.owner_id)>=p.floor_price then quote(p,o.owner_id) end renewal_price,p.days renewal_days,s.agreed_price,s.agreed_days,exists(select from console_targets t where t.order_id=o.id) terminal
  from orders o left join invoices i on i.order_id=o.id left join subscriptions s on s.order_id=o.id
  left join products p on p.id=o.product
@@ -222,7 +224,7 @@ func private(r *http.Request, u user) (any, error) {
 	case "GET /api/admin/levels":
 		return rows(ctx, "select * from levels order by discount")
 	case "GET /api/admin/orders":
-		return rows(ctx, "select *,amount-cost-fee as gross_after_fee from orders order by created desc")
+		return rows(ctx, "select *, (select state from provisioning_jobs where order_id=orders.id) fulfillment,amount-cost-fee as gross_after_fee from orders order by created desc")
 	case "GET /api/admin/logs":
 		return rows(ctx, "select * from audit_logs order by id desc limit 100")
 	case "GET /api/admin/settings":
