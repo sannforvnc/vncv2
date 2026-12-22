@@ -59,7 +59,13 @@ Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZE
 
 <!-- /coderabbit-ai-generated:v1 -->
 4. Untuk uji domain terkontrol, setelah DNS benar dan firewall SSH diamankan, gunakan `sudo ZETA_MODE=public bash install.sh` di host khusus. Hanya untuk staging yang diizinkan. Membuka aturan TCP 80/443 UFW, tidak mengaktifkan firewall yang sebelumnya nonaktif. Caddy mengelola TLS. Konfigurasi Caddy berbeda harus diselesaikan operator. Kegagalan HTTPS bukan sukses; periksa journalctl -u caddy dan jalankan ulang setelah DNS/sertifikat siap.
-5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8c0409b0fe968a4f21d7b798c66f63f1a93e74fe4c1f3166ec5649b0f76044ab -->
+
+5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi. Jika installer telah diunduh langsung dari GitHub, jalankan installer tersebut dengan argumen `--update` dan ZETA_REVISION yang sesuai. Update memeriksa seluruh migrasi lama sebelum backup dan migrasi. Untuk instalasi dengan database belum dikonfigurasi, jalankan update untuk meneruskan setup privat.
+
+<!-- /coderabbit-ai-generated:v1 -->
 6. Belum tersedia unduhan rilis resmi. Jangan gunakan curl | sudo bash. Docker tidak diberikan kepada proses systemd, emulator nonaktif.
 
 ### Library 015 (hanya host uji khusus)

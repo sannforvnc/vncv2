@@ -92,7 +92,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:0cc2d29b9619fbbebc6770db9ffab4c4e93b1a2ff04f4448e5ededba1d8bef78 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:90a0e42332eff5b8490e316d80dc05d18d4d84a55af30a0c252941a7a1061cdc -->
+
 # ZetaCloud — kontrol rilis
+
+B28 (P2 installer, update.sh): unduhan hanya menjalankan installer dan gagal saat revisi lama terpasang; argumen --update sekarang diteruskan ke pemeriksaan kompatibilitas dan update. Instalasi yang belum selesai tidak lagi memanggil health check database pada revisi sama. Uji upgrade Ubuntu dan preservasi sedang diperiksa melalui workflow installer.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Perbaikan password pooler: wizard menerima karakter khusus dan menyimpannya aman untuk format konfigurasi; password lama tetap didukung. Pengujian PostgreSQL hosted dengan akun pemilik masih memerlukan akses.
 

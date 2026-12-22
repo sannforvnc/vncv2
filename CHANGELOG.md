@@ -80,7 +80,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:1406df3479833b711261fe62f1641949a15fa4ebe4df3851287d006f06da0d36 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:79255319e88e0e9e95992e017188b51cd39f0926bd46d11e9b88ae851f9e3973 -->
+
 # Perubahan belum dirilis
+
+- Installer unduhan mendukung --update dengan pemeriksaan migrasi dan backup sebelum update.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Setup menerima password database dengan karakter khusus tanpa perlu percent-encoding.
 

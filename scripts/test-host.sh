@@ -44,6 +44,7 @@ fi
 sudo systemctl is-active --quiet zetacloud-setup.service
 mv runtime.env expected.env
 sudo bash install.sh
+sudo bash update.sh
 sudo mv expected.env runtime.env
 sudo systemctl is-active --quiet zetacloud-setup.service
 sudo test ! -e /etc/zetacloud/runtime.env
@@ -65,6 +66,38 @@ sudo cmp runtime.env /etc/zetacloud/runtime.env
 [[ $(psql -XAt -d zeta_stage -c "select count(*) from zeta.audit_logs where action='bootstrap'") == 1 ]]
 if sudo ./zetacloud setup; then exit 1; fi
 sudo systemctl restart zetacloud-api zetacloud-worker
+sudo bash health-check.sh
+
+# Exercise a downloaded update against a prior release without customer data.
+revision=$(cat REVISION)
+previous=0000000000000000000000000000000000000001
+[[ $revision != "$previous" ]]
+sudo cp -a "/opt/zetacloud/releases/$revision" "/opt/zetacloud/releases/$previous"
+printf '%s\n' "$previous" | sudo tee "/opt/zetacloud/releases/$previous/REVISION" >/dev/null
+sudo ln -sfn "/opt/zetacloud/releases/$previous" /opt/zetacloud/current
+psql -X -v ON_ERROR_STOP=1 -d zeta_stage -c "update zeta.products set title='Preserve during update' where id=1"
+# The fixture directory belongs to the unprivileged test runner.
+# shellcheck disable=SC2024
+if sudo bash install.sh >"$tmp/refused.log" 2>&1; then exit 1; fi
+grep -q -- '--update' "$tmp/refused.log"
+[[ $(sudo readlink -f /opt/zetacloud/current) == "/opt/zetacloud/releases/$previous" ]]
+
+# Incompatible historical migrations must fail before data or services change.
+printf '\n-- incompatible test\n' | sudo tee -a "/opt/zetacloud/releases/$previous/migrations/001.sql" >/dev/null
+# shellcheck disable=SC2024
+if sudo bash update.sh >"$tmp/incompatible.log" 2>&1; then exit 1; fi
+[[ $(sudo readlink -f /opt/zetacloud/current) == "/opt/zetacloud/releases/$previous" ]]
+sudo cp migrations/001.sql "/opt/zetacloud/releases/$previous/migrations/001.sql"
+
+if [[ ${GITHUB_EVENT_NAME:-} == push && $GITHUB_REPOSITORY == sannforvnc/vncv2 ]]; then
+ sudo ZETA_REVISION="$GITHUB_SHA" bash download/install.sh --update
+else
+ sudo bash update.sh
+fi
+[[ $(sudo readlink -f /opt/zetacloud/current) == "/opt/zetacloud/releases/$revision" ]]
+sudo cmp runtime.env /etc/zetacloud/runtime.env
+[[ $(psql -XAt -d zeta_stage -c "select title from zeta.products where id=1") == 'Preserve during update' ]]
+[[ $(sudo find /var/backups/zetacloud -name '*.config.gpg' | wc -l) -ge 1 ]]
 sudo bash health-check.sh
 sudo bash backup.sh
 dump=$(sudo find /var/backups/zetacloud -name '*.dump.gpg' | sort | tail -1)

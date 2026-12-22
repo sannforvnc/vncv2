@@ -16,7 +16,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:4d3722d1d9c8c4bc1f68282d80c045fa2f24ef1f12ef700cf4e0f4518b1cf04d -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9f36b5185163b6f38f3ba333c68d7f58eb04a9e29c1f97ee0ee9e6536086c04d -->
+
 # Gerbang terbuka
+
+- Pembaruan installer memerlukan --update, pemeriksaan migrasi kompatibel dan akses database untuk membuat backup. Backup ZetaCloud tidak mencakup identitas Supabase Auth atau objek Storage.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Koneksi Supabase hosted dan alur wizard menggunakan kredensial pemilik belum diuji.
 

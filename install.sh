@@ -3,6 +3,7 @@ set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]] || { echo 'Use sudo bash install.sh'; exit 1; }
+[[ $# -eq 0 || ( $# -eq 1 && $1 == --update ) ]] || { echo 'Usage: sudo bash install.sh [--update]' >&2; exit 1; }
 # A downloaded script builds from a matching Git revision. Never source
 # companion files from the download directory.
 if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
@@ -44,7 +45,11 @@ if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
  docker cp "$cid:/zetacloud" .
  docker cp "$cid:/dist" .
  stage=install
- ZETA_CONFIG=$config bash ./install.sh
+ if [[ ${1:-} == --update ]]; then
+  ZETA_CONFIG=$config bash ./update.sh
+ else
+  ZETA_CONFIG=$config bash ./install.sh
+ fi
  trap - EXIT
  cleanup
  exit 0
@@ -80,7 +85,16 @@ rev=$(cat REVISION)
 if [[ -L $base/current ]]; then
  old=$(readlink -f "$base/current")
  [[ $old == "$base/releases/"* ]]
- if [[ $old != "$base/releases/$rev" && ${1:-} != --update ]]; then echo 'Use update.sh'; exit 1; fi
+ if [[ $old != "$base/releases/$rev" ]]; then
+  if [[ ${1:-} != --update ]]; then
+   echo 'Existing installation detected. Run the downloaded installer again with --update.' >&2
+   exit 1
+  fi
+  # Protect direct bundle calls as well as calls routed through update.sh.
+  for sql in "$old"/migrations/*.sql; do
+   cmp "$sql" "migrations/${sql##*/}"
+  done
+ fi
 else
  [[ -z $(ss -Hlt 'sport = :8080') ]]
 fi
