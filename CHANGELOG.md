@@ -76,7 +76,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:ffb9262241ac969dac304c9dd836ef3d85764b0f5e9083fdd63b820aa7892104 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1406df3479833b711261fe62f1641949a15fa4ebe4df3851287d006f06da0d36 -->
+
 # Perubahan belum dirilis
+
+- Setup menerima password database dengan karakter khusus tanpa perlu percent-encoding.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Tambah dashboard setup privat yang dapat dilanjutkan setelah database siap dan validasi token Cloudflare dengan izin baca zona.
 

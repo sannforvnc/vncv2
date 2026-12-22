@@ -13,10 +13,47 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func sampleSetup() setupInput {
 	return setupInput{"example-code", "https://exampleproject.supabase.co", "sb_publishable_fixture", "sb_secret_fixture", "db.exampleproject.supabase.co", "fixtureonly", owner, "staging"}
+}
+
+func TestSpecialDatabasePassword(t *testing.T) {
+	s := sampleSetup()
+	s.Host = "aws-0-ap-northeast-2.pooler.supabase.com"
+	s.Password = "test !#$%&'()*+,/:;<=>?@[\\]^_{|}~ 😀"
+	user, err := s.database()
+	if err != nil || user != "postgres.exampleproject" {
+		t.Fatal("pooler configuration rejected")
+	}
+	dir := t.TempDir()
+	if err = saveSetup(dir, s, user); err != nil {
+		t.Fatal(err)
+	}
+	contents, err := os.ReadFile(dir + "/.env")
+	if err != nil || bytes.Contains(contents, []byte(s.Password)) {
+		t.Fatal("password not safely serialized")
+	}
+	var encoded string
+	for line := range strings.SplitSeq(string(contents), "\n") {
+		if value, ok := strings.CutPrefix(line, "PGPASSWORD_BASE64="); ok {
+			encoded = value
+		}
+	}
+	t.Setenv("PGPASSWORD", "")
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("PGPASSWORD_BASE64", encoded)
+	cfg, err := pgxpool.ParseConfig("")
+	if err != nil || applyDatabasePassword(cfg) != nil || cfg.ConnConfig.Password != s.Password {
+		t.Fatal("password did not round trip")
+	}
+	t.Setenv("PGPASSWORD", "legacy")
+	if applyDatabasePassword(cfg) == nil {
+		t.Fatal("ambiguous passwords accepted")
+	}
 }
 
 func TestSetup(t *testing.T) {

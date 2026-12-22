@@ -33,7 +33,13 @@ Installer membaca runtime.env yang sudah terpasang terlebih dahulu, kemudian /et
 
 runtime.env bukan skrip shell. Satu KEY=value per baris tanpa tanda kutip, spasi, ekspansi atau komentar di akhir. Gunakan file root 0600. Karakter nilai: huruf, angka dan _./:@%+=,~- saja. Gunakan kredensial khusus yang kompatibel. Jangan letakkan di Git.
 
-- Wajib PGHOST, PGUSER, PGPORT, PGDATABASE, PGPASSWORD untuk TCP dan MASTER_KEY_BASE64. Sediakan kunci acak 32 byte berbentuk base64 dari secret manager.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c154b98bf17236927b2c0c28558ebd5980660cba864ed71ed00efb7fa6ca543f -->
+
+- Wajib PGHOST, PGUSER, PGPORT, PGDATABASE dan MASTER_KEY_BASE64. Untuk TCP, isi PGPASSWORD atau PGPASSWORD_BASE64; wizard menghasilkan PGPASSWORD_BASE64 secara otomatis. Base64 bukan enkripsi; simpan konfigurasi sebagai rahasia dengan izin root 0600.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Hosted: wajib PGSSLMODE=verify-full dengan PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt (tambahkan CA yang dipercaya ke trust store), ZETA_REQUIRE_AUTH=1, SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY. Pastikan endpoint Auth dan DB dari proyek sama. Hanya database fixture loopback boleh tanpa Auth untuk katalog.
 - Hilangkan DATABASE_URL, BACKUP_KEY_FILE, ZETA_ROOT dan ZETA_PROCESS dari file ini. Systemd mengisi ZETA_PROCESS=api atau worker. Proses pengembangan tanpa variabel ini tetap menjalankan keduanya. ZETA_EMULATOR_ENABLED=0. Gunakan ZETA_CONFIG untuk menunjuk file awal alternatif saat instalasi. Jangan memasukkan service role.
 

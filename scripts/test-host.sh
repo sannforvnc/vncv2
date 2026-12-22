@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tar xzf release/zetacloud-linux-amd64.tar.gz -C "$tmp"
 cd "$tmp"
-password=$(openssl rand -hex 24)
+password=$(openssl rand -hex 24)' !#$%&*()[]{};:?,+@"'
 sudo -u postgres psql -X -v ON_ERROR_STOP=1 <<SQL
 create role zeta_stage login password '$password';
 create database zeta_stage owner zeta_stage;
@@ -22,7 +22,7 @@ psql -X -v ON_ERROR_STOP=1 -d zeta_restore -c "insert into auth.users values('$u
 cat > runtime.env <<CFG
 PGHOST=127.0.0.1
 PGUSER=zeta_stage
-PGPASSWORD=$password
+PGPASSWORD_BASE64=$(printf '%s' "$password" | base64 -w0)
 PGDATABASE=zeta_stage
 ZETA_FIRST_OWNER=$uid
 ZETA_FIRST_MODE=staging

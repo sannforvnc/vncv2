@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 //go:embed setup.html
@@ -35,6 +36,24 @@ var projectPattern = regexp.MustCompile(`^https://([a-z0-9]{8,40})\.supabase\.co
 var poolerPattern = regexp.MustCompile(`^[a-z0-9-]+\.pooler\.supabase\.com$`)
 var ownerPattern = regexp.MustCompile(`^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$`)
 var envValue = regexp.MustCompile(`^[a-zA-Z0-9_./:@%+=,~-]+$`)
+
+// applyDatabasePassword decodes the installer format while retaining support
+// for the standard pgx environment and connection strings on older installs.
+func applyDatabasePassword(cfg *pgxpool.Config) error {
+	encoded := os.Getenv("PGPASSWORD_BASE64")
+	if encoded == "" {
+		return nil
+	}
+	if os.Getenv("PGPASSWORD") != "" || os.Getenv("DATABASE_URL") != "" || len(encoded) > 5464 {
+		return invalid
+	}
+	password, err := base64.StdEncoding.Strict().DecodeString(encoded)
+	if err != nil || len(password) == 0 || len(password) > 4096 || strings.ContainsAny(string(password), "\x00\r\n") {
+		return invalid
+	}
+	cfg.ConnConfig.Password = string(password)
+	return nil
+}
 
 // Classify legacy keys before allowing them into public configuration.
 // Supabase itself validates the API key. Never authorize a user from these claims.
@@ -112,8 +131,8 @@ func (s setupInput) database() (string, error) {
 	if !ownerPattern.MatchString(s.Owner) || (s.Mode != "staging" && s.Mode != "public") {
 		return "", errors.New("Periksa UUID pemilik dan mode instalasi.")
 	}
-	if !envValue.MatchString(s.Password) {
-		return "", errors.New("Sandi database harus memakai huruf, angka atau karakter _./:@%+=,~- agar kompatibel dengan systemd.")
+	if len(s.Password) == 0 || len(s.Password) > 4096 || strings.ContainsAny(s.Password, "\x00\r\n") {
+		return "", errors.New("Masukkan password database tanpa baris baru.")
 	}
 	if s.Host == "db."+m[1]+".supabase.co" {
 		return "postgres", nil
@@ -177,7 +196,7 @@ func saveSetup(dir string, s setupInput, user string) error {
 PGPORT=5432
 PGDATABASE=postgres
 PGUSER=%s
-PGPASSWORD=%s
+PGPASSWORD_BASE64=%s
 PGSSLMODE=verify-full
 PGSSLROOTCERT=%s
 SUPABASE_URL=%s
@@ -187,7 +206,7 @@ MASTER_KEY_BASE64=%s
 J2ME_STORAGE_SEALED=%s
 ZETA_FIRST_OWNER=%s
 ZETA_FIRST_MODE=%s
-`, s.Host, user, s.Password, caFile, s.Project, s.Public, master, sealed, s.Owner, s.Mode)
+`, s.Host, user, base64.StdEncoding.EncodeToString([]byte(s.Password)), caFile, s.Project, s.Public, master, sealed, s.Owner, s.Mode)
 	if e == nil {
 		e = f.Sync()
 	}

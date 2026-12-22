@@ -363,6 +363,9 @@ func main() {
 	if e != nil {
 		panic("database configuration")
 	}
+	if e = applyDatabasePassword(cfg); e != nil {
+		panic("invalid database password configuration")
+	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = "zeta,public"
 	db, e = pgxpool.NewWithConfig(ctx, cfg)
 	if e != nil || db.Ping(ctx) != nil {

@@ -88,7 +88,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:980831ebf90f65f266a5b729dcdedd89c54c1f3e7c31e8c2874702b3e78d7ca8 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0cc2d29b9619fbbebc6770db9ffab4c4e93b1a2ff04f4448e5ededba1d8bef78 -->
+
 # ZetaCloud — kontrol rilis
+
+Perbaikan password pooler: wizard menerima karakter khusus dan menyimpannya aman untuk format konfigurasi; password lama tetap didukung. Pengujian PostgreSQL hosted dengan akun pemilik masih memerlukan akses.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Installer bertahap: dashboard privat dapat berjalan tanpa PostgreSQL. Supabase dapat disimpan sementara; migrasi, pemilik dan layanan utama diaktifkan setelah validasi database. Migrasi 017 menambahkan kontrol akses Cloudflare untuk validasi zona DNS. Pengujian hosted Supabase, Cloudflare live dan DNS/TLS publik masih menjadi gerbang rilis.
 

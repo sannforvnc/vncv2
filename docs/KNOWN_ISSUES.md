@@ -12,7 +12,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:7baec9439f75d79e2cfaadb045b6e6d0c5bfafb3e5e754a781d0e31737727946 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4d3722d1d9c8c4bc1f68282d80c045fa2f24ef1f12ef700cf4e0f4518b1cf04d -->
+
 # Gerbang terbuka
+
+- Koneksi Supabase hosted dan alur wizard menggunakan kredensial pemilik belum diuji.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Marketplace dan dashboard admin utama bergantung pada PostgreSQL. Mode NEEDS_CONFIGURATION hanya menyalakan dashboard setup privat. Cloudflare tidak mengubah DNS.
 

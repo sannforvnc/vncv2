@@ -91,7 +91,13 @@ Installer mengambil revisi yang sama, membandingkan skrip, membangun React dan G
 1. Jalankan installer dari terminal SSH. Installer selesai dengan status NEEDS_CONFIGURATION bila belum ada konfigurasi database. Biarkan layanan setup aktif.
 2. Di komputer Anda, buka tunnel yang dicetak installer: `ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS`. Buka http://127.0.0.1:8787 dan masukkan kode pemilik yang dicetak ke terminal privat.
 3. Siapkan proyek Supabase baru. Masukkan Project URL, Publishable Key dan, bila perlu Storage J2ME, Secret Key. Klik **Uji Supabase & lanjut**. Pilih **Lewati database untuk sekarang** bila belum siap. Untuk melanjutkan, buka kembali dashboard, masukkan kode pemilik dan klik lanjut dengan kolom Supabase kosong.
-4. Untuk aktivasi, salin host **Connect → Session pooler** (port 5432), gunakan Database Password dari proyek dan masukkan User UID pemilik dengan email terkonfirmasi. Password GitHub dan Supabase Secret Key tidak digunakan sebagai password PostgreSQL. Dashboard memverifikasi koneksi dan menjadwalkan migrasi serta aktivasi systemd. Setelah health check selesai, buka http://127.0.0.1:8080. Jika aktivasi gagal, lihat `journalctl -u zetacloud-activate.service` dan gunakan **Coba aktivasi lagi** setelah masalah diperbaiki.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8115760ed45d3837bf86446c26192473c42ddbfdd32c345043a9315447efe141 -->
+
+4. Untuk aktivasi, salin host **Connect → Session pooler** (port 5432), gunakan Database Password dari proyek dan masukkan User UID pemilik dengan email terkonfirmasi. Password GitHub dan Supabase Secret Key tidak digunakan sebagai password PostgreSQL. Dashboard memverifikasi koneksi dan menjadwalkan migrasi serta aktivasi systemd. Setelah health check selesai, buka http://127.0.0.1:8080. Jika aktivasi gagal, lihat `journalctl -u zetacloud-activate.service` dan gunakan **Coba aktivasi lagi** setelah masalah diperbaiki. Masukkan password asli tanpa percent-encoding; wizard menangani karakter khusus.
+
+<!-- /coderabbit-ai-generated:v1 -->
 5. Tambahkan Fintar, SMTP2GO, Cloudflare atau provider di Admin → Integrasi bila siap. Cloudflare menguji akses baca zona; atur record DNS secara terpisah. Untuk pemulihan gunakan konfigurasi root 0600 dengan master key asli. Jangan membuka port 8787 atau 8080 ke internet.
 
 <!-- /coderabbit-ai-generated:v1 -->
