@@ -84,7 +84,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:a217bc1afee35e5ea044a24f352e046d4de0dfe6e97a8972a0b8b297d8c22fe8 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:980831ebf90f65f266a5b729dcdedd89c54c1f3e7c31e8c2874702b3e78d7ca8 -->
+
 # ZetaCloud — kontrol rilis
+
+Installer bertahap: dashboard privat dapat berjalan tanpa PostgreSQL. Supabase dapat disimpan sementara; migrasi, pemilik dan layanan utama diaktifkan setelah validasi database. Migrasi 017 menambahkan kontrol akses Cloudflare untuk validasi zona DNS. Pengujian hosted Supabase, Cloudflare live dan DNS/TLS publik masih menjadi gerbang rilis.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 B27 (P1 deploy/Buildfile.dockerignore): Build Docker mengabaikan setup.html sehingga installer unduh gagal pada runner 24.04 (50944104148). FIXING: tambahkan hanya aset wizard ke daftar input, tanpa membuka akses berkas konfigurasi. Uji regresi scripts/test-host.sh melalui workflow installer.
 

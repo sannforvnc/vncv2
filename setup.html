@@ -7,18 +7,30 @@
 <form autocomplete="off"><b>FIRST-TIME SETUP</b><h1>Hubungkan proyek Anda</h1>
 <small>Untuk instalasi baru. Master key dibuat otomatis di VPS. Jangan bagikan kode atau kunci Anda.</small>
 <label>Kode sekali pakai dari terminal<input name="code" required type="password"></label>
-<label>URL proyek Supabase<input name="project" type="url" placeholder="https://…supabase.co" required></label>
-<label>Publishable key atau anon<input name="public" type="password" required></label>
-<small>Supabase → Project Settings → API Keys. Gunakan kunci publik untuk login.</small>
-<label>UUID pemilik<input name="owner" required></label>
-<small>Authentication → Users → buat akun Anda, konfirmasi email, lalu salin User UID untuk superadmin pertama.</small>
-<label>Host PostgreSQL<input name="host" required></label>
-<small>Connect → Session pooler atau Direct → Host. Port 5432, database postgres.</small>
-<label>Sandi database<input name="password" type="password" required></label>
-<label>Akses aplikasi<select name="mode"><option value="staging">Privat · loopback VPS</option><option value="public">HTTPS · zeetasi.cloud</option></select></label>
-<small>Untuk HTTPS, arahkan DNS zetacloud, admin, login, api-zetav1, console dan vnc ke VPS terlebih dahulu.</small>
-<details><summary>Opsional · Storage J2ME</summary><label>Secret key atau service_role Supabase<input type="password" name="storage"></label><small>Hanya untuk server. Dienkripsi saat disimpan.</small></details>
-<button>Uji koneksi &amp; simpan</button><output role="status"></output>
+<fieldset id="keys">
+<legend>1. Supabase</legend>
+<label>Project URL<input name="project" type="url" placeholder="https://…supabase.co"></label>
+<label>Publishable Key<input name="public" type="password"></label>
+<label>Secret Key (opsional untuk Storage J2ME)<input name="storage" type="password"></label>
+<small>Supabase → Project Settings → API Keys. Jika sudah disimpan, kosongkan ketiganya dan lanjutkan.</small>
+<button value="prepare">Uji Supabase &amp; lanjut</button>
+</fieldset>
+<fieldset id="database" hidden disabled>
+<legend>2. Database</legend>
+<label>Host Shared Session Pooler<input name="host" required></label>
+<small>Di proyek Supabase, buka Connect → Session pooler (5432). Salin bagian host saja.</small>
+<label>Database Password<input name="password" type="password" required></label>
+<small>Ini password PostgreSQL dari pengaturan database Supabase. Password GitHub, akun Supabase, dan Secret Key tidak digunakan untuk koneksi ini.</small>
+<label>User UID pemilik<input name="owner" required></label>
+<small>Authentication → Users → salin User UID akun pemilik yang emailnya sudah dikonfirmasi.</small>
+<input type="hidden" name="mode" value="staging">
+<button value="activate">Uji database &amp; aktifkan</button>
+<button type="button" id="pause">Lewati database untuk sekarang</button>
+<small>Supabase tersimpan. Anda bisa melanjutkan nanti.</small>
+</fieldset>
+<p id="ready" hidden><a href="http://127.0.0.1:8080/">Buka ZetaCloud</a></p>
+<button value="retry" formnovalidate>Coba aktivasi lagi</button>
+<output role="status"></output>
 </form>
-<small>Berikutnya · Admin → Integrasi<br>Fintar, SMTP2GO dan akun cloud dapat diatur nanti.</small></main>
+<small>Fintar, SMTP2GO, Cloudflare, dan provider bisa dilewati. Atur nanti di Admin → Integrasi.</small></main>
 <script src="/setup.js"></script></html>

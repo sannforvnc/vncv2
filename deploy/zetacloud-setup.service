@@ -1,0 +1,22 @@
+[Unit]
+Description=ZetaCloud private setup dashboard
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/etc/zetacloud/configured
+
+[Service]
+ExecStart=/opt/zetacloud/current/zetacloud setup-dashboard
+WorkingDirectory=/opt/zetacloud/current
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/zetacloud
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=128M
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

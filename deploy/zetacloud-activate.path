@@ -1,0 +1,8 @@
+[Unit]
+Description=Activate ZetaCloud after verified setup
+
+[Path]
+PathExists=/etc/zetacloud/activate.request
+
+[Install]
+WantedBy=multi-user.target

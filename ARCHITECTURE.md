@@ -16,7 +16,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:409feb08e197b430a8e9b0f73ddb64d2acaf75a56aad59508a23fc35a5e7cabc -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4be6e5b02d56ffad3717674bfcc54dd03b5f5fe433a253a8a9e61ae4ac2fa8ac -->
+
 # Arsitektur ZetaCloud
+
+Setup privat menyimpan draf Supabase terenkripsi untuk aktivasi tertunda. Setelah validasi database, systemd menjalankan migrasi dan mengaktifkan layanan utama. Setup berhenti setelah health check berhasil.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Pada VPS baru tanpa konfigurasi, installer menjalankan wizard lokal sekali lewat tunnel SSH. Setelah validasi Supabase, installer menghubungkan .env privat ke runtime.env, memigrasi skema lalu memberi peran pemilik. Gunakan mode staging selama DNS/TLS belum lulus. Lihat INSTALLATION.md.
 

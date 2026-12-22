@@ -73,6 +73,12 @@ func environment(ctx context.Context) ([]environmentCheck, error) {
 			ok = false
 			guide += " Uji gagal, periksa izin API."
 		}
+		if service == "Cloudflare" {
+			guide = "Token Zone Read untuk zeetasi.cloud. Pemeriksaan ini tidak mengubah DNS."
+			if !ok && tested != nil {
+				guide += " Uji gagal, periksa izin token."
+			}
+		}
 		if service == "SMTP2GO" {
 			guide = "SMTP2GO → Sending → API Keys. Verifikasi pengirim di Verified Senders."
 		}

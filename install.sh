@@ -56,7 +56,7 @@ stage=preflight
 old=
 switched=0
 exec 9>/run/zetacloud.install.lock
-flock -n 9
+flock -w 60 9
 log=/var/log/zetacloud-install.log
 step(){ stage=$1; echo "$(date -u +%FT%TZ) $stage" | tee -a "$log"; }
 failure(){
@@ -101,12 +101,11 @@ if [[ ! -e $conf/runtime.env ]]; then
  elif [[ -e runtime.env ]]; then
   pending=$PWD/runtime.env
  else
-  [[ -z $old && -t 0 ]] || { echo 'Initial setup requires an interactive SSH terminal or ZETA_CONFIG.' >&2; exit 1; }
-  step first-time-setup
-  ./zetacloud setup
-  pending=$conf/.env
+  [[ ( -z $old || -f $conf/setup.code ) && $mode == staging ]] || { echo 'Setup awal hanya tersedia dalam mode privat.' >&2; exit 1; }
+  deferred=1
  fi
 fi
+if [[ ${deferred:-0} != 1 ]]; then
 load_config "${pending:-$conf/runtime.env}"
 if [[ ! -e $conf/configured && -n ${ZETA_FIRST_MODE:-} ]]; then mode=${ZETA_MODE:-$ZETA_FIRST_MODE}; fi
 if [[ ${ZETA_REQUIRE_AUTH:-} == 1 ]]; then
@@ -146,6 +145,7 @@ if [[ -n ${ZETA_FIRST_OWNER:-} && ! -e $conf/owner-initialized ]]; then
  scripts/bootstrap-admin.sh "$ZETA_FIRST_OWNER"
  touch "$conf/owner-initialized"
 fi
+fi
 step services
 if ! id zetacloud >/dev/null 2>&1; then useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin zetacloud; fi
 [[ $(id -u zetacloud) != 0 ]]
@@ -157,6 +157,27 @@ if [[ ! -d $dest ]]; then
  cp -r -- zetacloud REVISION dist scripts deploy migrations ./*.sh Caddyfile "$tmp/"
  chmod -R u=rwX,go=rX "$tmp"
  mv -T "$tmp" "$dest"
+fi
+if [[ ${deferred:-0} == 1 ]]; then
+ step setup-dashboard
+ if [[ ! -e $conf/setup.code ]]; then
+  (set -C; openssl rand -hex 32 > "$conf/setup.code")
+ fi
+ install -m644 deploy/zetacloud-setup.service deploy/zetacloud-activate.service deploy/zetacloud-activate.path /etc/systemd/system/
+ ln -s "$dest" "$base/link.$$"
+ mv -Tf "$base/link.$$" "$base/current"
+ systemctl daemon-reload
+ systemctl enable --now zetacloud-setup.service zetacloud-activate.path
+ curl -fsS --retry 8 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:8787/setup-health >/dev/null
+ echo 'NEEDS_CONFIGURATION — Dashboard setup siap. Migrasi dan layanan marketplace menunggu database.'
+ echo 'Di komputer Anda: ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS'
+ echo 'Buka http://127.0.0.1:8787/ melalui tunnel SSH.'
+ if [[ -t 0 ]]; then
+  { printf 'Kode pemilik: '; cat "$conf/setup.code"; } >/dev/tty
+ else
+  echo 'Lihat kode pemilik dari terminal privat VPS: sudo cat /etc/zetacloud/setup.code'
+ fi
+ exit 0
 fi
 for role in api worker; do
  sed "s/%i/$role/g" deploy/zetacloud@.service >"/etc/systemd/system/zetacloud-$role.service"
@@ -195,6 +216,10 @@ if [[ $mode == public ]]; then
  ./health-check.sh
 fi
 touch "$conf/configured"
+if [[ -f $conf/setup.code ]]; then
+ systemctl disable --now zetacloud-activate.path zetacloud-setup.service
+ rm -f -- "$conf/setup.code" "$conf/supabase.pending" "$conf/activate.request"
+fi
 if [[ $mode == staging ]]; then echo 'Akses privat: http://127.0.0.1:8080 melalui SSH tunnel.'; fi
 echo 'Masuk sebagai pemilik → Admin → Integrasi untuk memeriksa konfigurasi.'
 step "Healthy: $rev ($mode). Securely escrow /etc/zetacloud/backup.key separately."

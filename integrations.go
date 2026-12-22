@@ -100,6 +100,22 @@ func (ocean) Inventory(ctx context.Context, c config) (M, error) {
 	}
 	return info, nil
 }
+func checkCloudflare(ctx context.Context, key string) error {
+	var response struct {
+		Success bool
+		Result  []struct{ Name string }
+	}
+	if request(ctx, "https://api.cloudflare.com/client/v4/zones?name=zeetasi.cloud", key, "", nil, &response) != nil || !response.Success {
+		return invalid
+	}
+	for _, zone := range response.Result {
+		if zone.Name == "zeetasi.cloud" {
+			return nil
+		}
+	}
+	return invalid
+}
+
 func configure(r *http.Request, u user) error {
 	ctx := r.Context()
 	var c config
@@ -112,6 +128,10 @@ func configure(r *http.Request, u user) error {
 	}
 	info := M{}
 	switch c.Service {
+	case "Cloudflare":
+		if e := checkCloudflare(ctx, c.Key); e != nil {
+			return e
+		}
 	case "SMTP2GO":
 		return stageEmail(ctx, u, c)
 	case "Fintar":
@@ -233,7 +253,7 @@ func integrationControl(r *http.Request, u user) error {
 		Service, Action string
 		Version         int
 	}
-	if u.Role != "superadmin" || read(r, &x) != nil || x.Version < 1 || (x.Service != "Fintar" && x.Service != "SMTP2GO") {
+	if u.Role != "superadmin" || read(r, &x) != nil || x.Version < 1 || (x.Service != "Fintar" && x.Service != "SMTP2GO" && x.Service != "Cloudflare") {
 		return invalid
 	}
 	if x.Action == "test" {
@@ -245,7 +265,13 @@ func integrationControl(r *http.Request, u user) error {
 			return stageEmail(ctx, u, c)
 		}
 		var result M
-		if request(ctx, payments, c.Key, "", nil, &result) != nil || result == nil {
+		var testErr error
+		if x.Service == "Cloudflare" {
+			testErr = checkCloudflare(ctx, c.Key)
+		} else if request(ctx, payments, c.Key, "", nil, &result) != nil || result == nil {
+			testErr = invalid
+		}
+		if testErr != nil {
 			if _, err := db.Exec(ctx, "insert into audit_logs(actor,action,detail) values($1,'integration.failed',$2)", u.ID, x); err != nil {
 				return err
 			}

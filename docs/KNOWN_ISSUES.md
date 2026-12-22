@@ -8,7 +8,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:600b8b598e676d61924088bf086c4f048e26e2de616bc39db18658df577f60a5 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7baec9439f75d79e2cfaadb045b6e6d0c5bfafb3e5e754a781d0e31737727946 -->
+
 # Gerbang terbuka
+
+- Marketplace dan dashboard admin utama bergantung pada PostgreSQL. Mode NEEDS_CONFIGURATION hanya menyalakan dashboard setup privat. Cloudflare tidak mengubah DNS.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Wizard: hanya proyek hosted baru dengan host Direct atau Session pooler, sandi kompatibel systemd, dan pilihan privat atau enam domain tetap. Koneksi hosted dan pengujian clean VPS masih memerlukan akses.
 

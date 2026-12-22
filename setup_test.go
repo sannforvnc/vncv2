@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -99,11 +101,77 @@ func TestLegacyPublicKey(t *testing.T) {
 	}
 }
 
+type setupAuthFixture struct{}
+
+func (setupAuthFixture) RoundTrip(r *http.Request) (*http.Response, error) {
+	var body string
+	switch r.URL.Path {
+	case "/auth/v1/settings":
+		body = `{"external":{}}`
+	case "/auth/v1/admin/users":
+		body = `{"users":[]}`
+	default:
+		return nil, invalid
+	}
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+func TestPrepareAndResume(t *testing.T) {
+	s := sampleSetup()
+	s.Code = strings.Repeat("ab", 32)
+	dir := t.TempDir()
+	old := client.Transport
+	client.Transport = setupAuthFixture{}
+	defer func() { client.Transport = old }()
+	verified := false
+	verify := func(_ context.Context, input setupInput, _ string) error {
+		verified = input.Project == s.Project && input.Public == s.Public && input.Storage == s.Storage
+		if !verified {
+			return invalid
+		}
+		return nil
+	}
+	submit := func(path string, s setupInput, restart bool) int {
+		t.Helper()
+		if restart {
+			verified = false
+		}
+		h := setupHandler("127.0.0.1:8787", strings.Repeat("ab", 32), dir, verify, make(chan struct{}))
+		b, _ := json.Marshal(s)
+		r := httptest.NewRequest("POST", "http://127.0.0.1:8787"+path, bytes.NewReader(b))
+		r.Header.Set("Origin", "http://127.0.0.1:8787")
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if strings.Contains(w.Body.String(), "sb_secret_fixture") {
+			t.Fatal("secret returned")
+		}
+		return w.Code
+	}
+	if submit("/prepare", s, false) != 200 {
+		t.Fatal("prepare")
+	}
+	if _, e := os.Stat(dir + "/.env"); !os.IsNotExist(e) {
+		t.Fatal("database config created early")
+	}
+	data, e := os.ReadFile(dir + "/supabase.pending")
+	if e != nil || bytes.Contains(data, []byte(s.Storage)) {
+		t.Fatal("draft not protected")
+	}
+	next := s
+	next.Project, next.Public, next.Storage = "", "", ""
+	if submit("/prepare", next, true) != 200 || submit("/setup", next, true) != 200 || !verified {
+		t.Fatal("resume")
+	}
+}
 func TestSetupBrowser(t *testing.T) {
 	if os.Getenv("ZETA_BROWSER") != "1" {
 		t.Skip("requires registered Chromium")
 	}
 	s := sampleSetup()
+	s.Code = strings.Repeat("ab", 32)
+	old := client.Transport
+	client.Transport = setupAuthFixture{}
+	defer func() { client.Transport = old }()
 	server := httptest.NewUnstartedServer(nil)
 	defer server.Close()
 	server.Config.Handler = setupHandler(server.Listener.Addr().String(), s.Code, t.TempDir(), func(context.Context, setupInput, string) error { return nil }, make(chan struct{}))
@@ -116,9 +184,14 @@ func TestSetupBrowser(t *testing.T) {
 	}
 	run("open", server.URL)
 	run("wait", "form")
-	for field, val := range map[string]string{"code": s.Code, "project": s.Project, "public": s.Public, "owner": s.Owner, "host": s.Host, "password": s.Password} {
+	for field, val := range map[string]string{"code": s.Code, "project": s.Project, "public": s.Public, "storage": s.Storage} {
 		run("fill", "input[name="+field+"]", val)
 	}
-	run("click", "button")
+	run("click", "button[value=prepare]")
+	run("wait", "input[name=host]")
+	for field, val := range map[string]string{"owner": s.Owner, "host": s.Host, "password": s.Password} {
+		run("fill", "input[name="+field+"]", val)
+	}
+	run("click", "button[value=activate]")
 	run("wait", "--text", "Konfigurasi tersimpan")
 }

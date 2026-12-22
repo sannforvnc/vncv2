@@ -82,13 +82,19 @@ curl -fsSL "https://raw.githubusercontent.com/sannforvnc/vncv2/${REV:?set REV}/i
 
 Installer mengambil revisi yang sama, membandingkan skrip, membangun React dan Go dalam Docker lalu memasang layanan systemd. Gunakan SHA yang sudah diverifikasi untuk ZETA_REVISION selama main belum dirilis.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e42d642eda75025e95651b74715da53f2943b193a1aad8d1275b3286b4113d8a -->
+
 ## First-Time Setup
 
-1. Siapkan proyek Supabase baru, buat akun Anda di Authentication → Users dan pastikan email terkonfirmasi. Salin User UID Anda sendiri. Buka Project Settings → API Keys dan Connect → Session pooler (port 5432).
-2. Jalankan installer dari terminal SSH interaktif. Ketika alamat dan kode muncul, buka terminal kedua di komputer Anda: `ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS`. Ganti USER dan IP_VPS dengan akun dan alamat SSH. Jangan buka kedua port di firewall.
-3. Buka http://127.0.0.1:8787 di komputer yang menjalankan tunnel. Masukkan kode, URL proyek, publishable/anon key, UID pemilik, host dan sandi database. Secret key untuk Storage opsional. Pilih privat atau HTTPS untuk enam domain tetap setelah DNS siap. Klik Uji koneksi & simpan. Jika 15 menit terlewati, jalankan ulang installer.
-4. Tunggu hasil migrasi dan health check di terminal. Untuk staging buka http://127.0.0.1:8080, masuk sebagai pemilik, lalu buka Admin → Integrasi. Layanan tambahan tidak diperlukan untuk menyelesaikan wizard.
-5. Cadangkan konfigurasi dan kunci backup secara terpisah. Untuk pemulihan gunakan ZETA_CONFIG absolut milik root (0600) dengan master key asli. Wizard menolak skema zeta yang telah ada. Untuk update gunakan update.sh dengan paket tervalidasi.
+1. Jalankan installer dari terminal SSH. Installer selesai dengan status NEEDS_CONFIGURATION bila belum ada konfigurasi database. Biarkan layanan setup aktif.
+2. Di komputer Anda, buka tunnel yang dicetak installer: `ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS`. Buka http://127.0.0.1:8787 dan masukkan kode pemilik yang dicetak ke terminal privat.
+3. Siapkan proyek Supabase baru. Masukkan Project URL, Publishable Key dan, bila perlu Storage J2ME, Secret Key. Klik **Uji Supabase & lanjut**. Pilih **Lewati database untuk sekarang** bila belum siap. Untuk melanjutkan, buka kembali dashboard, masukkan kode pemilik dan klik lanjut dengan kolom Supabase kosong.
+4. Untuk aktivasi, salin host **Connect → Session pooler** (port 5432), gunakan Database Password dari proyek dan masukkan User UID pemilik dengan email terkonfirmasi. Password GitHub dan Supabase Secret Key tidak digunakan sebagai password PostgreSQL. Dashboard memverifikasi koneksi dan menjadwalkan migrasi serta aktivasi systemd. Setelah health check selesai, buka http://127.0.0.1:8080. Jika aktivasi gagal, lihat `journalctl -u zetacloud-activate.service` dan gunakan **Coba aktivasi lagi** setelah masalah diperbaiki.
+5. Tambahkan Fintar, SMTP2GO, Cloudflare atau provider di Admin → Integrasi bila siap. Cloudflare menguji akses baca zona; atur record DNS secara terpisah. Untuk pemulihan gunakan konfigurasi root 0600 dengan master key asli. Jangan membuka port 8787 atau 8080 ke internet.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

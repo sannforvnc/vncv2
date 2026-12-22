@@ -12,7 +12,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:6df32969b2e1b4114b8c35b3f24a4026ac45f66881c2546527683cd331e2a2fc -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c2cc22559640da649ec47d560d13dbe9a6e28acbb831ce271b3146e7b634e6ea -->
+
 # Deployment privat
+
+Untuk instalasi baru tanpa PostgreSQL, lanjutkan melalui dashboard setup privat sesuai INSTALLATION.md. Integrasi operasional opsional setelah aktivasi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Pada VPS baru tanpa konfigurasi, installer menjalankan wizard lokal sekali lewat tunnel SSH. Setelah validasi Supabase, installer menghubungkan .env privat ke runtime.env, memigrasi skema lalu memberi peran pemilik. Gunakan mode staging selama DNS/TLS belum lulus. Lihat INSTALLATION.md.
 

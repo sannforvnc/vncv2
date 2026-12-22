@@ -72,7 +72,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:20baef456b29ead8000539ca2a8769dc6735a37891e9e85c84f4a48ba1af39d3 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ffb9262241ac969dac304c9dd836ef3d85764b0f5e9083fdd63b820aa7892104 -->
+
 # Perubahan belum dirilis
+
+- Tambah dashboard setup privat yang dapat dilanjutkan setelah database siap dan validasi token Cloudflare dengan izin baca zona.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Installer: wizard pemilik via SSH tunnel, konfigurasi .env eksklusif dan bootstrap UID terverifikasi; kontrol integrasi menampilkan status pengujian. Instalasi runtime.env lama tetap didukung.
 

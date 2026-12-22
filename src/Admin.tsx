@@ -394,13 +394,14 @@ export function Admin({
               <option key={p}>{p}</option>
             ))}
             <option>SMTP2GO</option>
+            <option>Cloudflare</option>
           </select>
           {service === "SMTP2GO" ? (
             <label>
               Alamat pengirim terverifikasi
               <input type="email" name="sender" required />
             </label>
-          ) : service !== "Fintar" ? (
+          ) : service === "Cloudflare" ? null : service !== "Fintar" ? (
             <input name="account" placeholder="Nama akun" required />
           ) : (
             <input
@@ -466,7 +467,9 @@ export function Admin({
               ? "Kirim pesan uji ke email Anda. Konfigurasi aktif setelah API menerima pesan."
               : service === "Fintar"
                 ? "Hanya kunci test. Tanda tangan webhook diperiksa saat pembayaran diterima."
-                : "Uji akses baca inventaris sesuai kemampuan provider."}
+                : service === "Cloudflare"
+                  ? "Gunakan token Zone Read untuk zeetasi.cloud. DNS tidak diubah."
+                  : "Uji akses baca inventaris sesuai kemampuan provider."}
           </p>
           <button disabled={busy} className="primary">
             {service === "SMTP2GO"
@@ -577,7 +580,9 @@ export function Admin({
                   {row.paused ? "Dijeda" : "Aktif"} ·{" "}
                   {row.service === "Fintar"
                     ? "Checkout sandbox baru"
-                    : "Pengiriman notifikasi"}
+                    : row.service === "Cloudflare"
+                      ? "Validasi akses zona DNS"
+                      : "Pengiriman notifikasi"}
                 </p>
                 <small>
                   Versi tersimpan{" "}
