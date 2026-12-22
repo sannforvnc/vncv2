@@ -88,7 +88,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:40a0d590f5106cc8e065bc57bb4fe957c2f356bc66047f858f1ef6ac754ca17c -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:af1b9a2bfc45ee306111a80bf859f7c83cf1c6f79e66b9be75a0fa51e3eba8d4 -->
+
 # Perubahan belum dirilis
+
+- Perbaiki lookup superadmin selama setup integrasi agar installer dapat dilanjutkan setelah bootstrap.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Ganti wizard web dengan terminal, diagnosis Session Pooler, CA Supabase, integrasi opsional dan verifikasi deployment langsung Caddy/WSS.
 

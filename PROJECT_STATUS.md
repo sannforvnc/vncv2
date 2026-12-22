@@ -100,7 +100,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:5e26944033711f987574c56c4cd84db88b77e9e3ef1781dc1c19751ac8b13954 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:824979c6f85ed59f5cea48ed578f52b2991c6d49c0a3ce91f1939f0d5493c150 -->
+
 # ZetaCloud — kontrol rilis
+
+B30 (P1 installer, PASSED lokal): auth.users dan zeta.profiles memiliki kolom role. Lookup installer memakai p.role; kegagalan kueri dibedakan dari akun tidak ditemukan. Uji PostgreSQL dengan race mencakup akun belum terverifikasi, superadmin terverifikasi, pelanggan, dan email kosong. Pemulihan VPS: jalankan ulang installer dengan konfigurasi tersimpan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 B29 (P1 setup.go, installer.go, deploy/, install.sh): CA sistem menolak TLS pooler. FIXING: CA Supabase khusus lulus TLS 1.3. Bootstrap terminal menggantikan seluruh alur web terdahulu. PASSED lokal: go vet, build Go/React, terminal PTY, scripts/test-db.sh dengan race, HTTPS lokal enam host dan WSS fixture. DNS A sesuai. FAILED HTTPS publik sebelum deploy. Berikutnya: CI Ubuntu scripts/test-host.sh, verifikasi akses hosted dan firewall VPS.
 

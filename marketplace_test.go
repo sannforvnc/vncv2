@@ -170,6 +170,24 @@ func TestMarketplace(t *testing.T) {
 	}
 
 	exec(fmt.Sprintf("insert into auth.users values('%s'),('%s');insert into profiles(id,role,level) values('%s','superadmin',null),('%s','customer','Gold')", owner, buyer, owner, buyer))
+	// Supabase Auth and ZetaCloud assign roles independently. The installer's
+	// lookup must use the ZetaCloud role and require a confirmed email.
+	if _, err := installerOwner(ctx, db, owner); err == nil {
+		t.Fatal("installer accepted an unconfirmed owner")
+	}
+	exec(fmt.Sprintf("update auth.users set role='authenticated', email_confirmed_at=now() where id in ('%s','%s')", owner, buyer))
+	exec(fmt.Sprintf("update auth.users set email='owner@example.test' where id='%s'", owner))
+	if u, err := installerOwner(ctx, db, owner); err != nil || u.ID != owner || u.Role != "superadmin" || u.Email != "owner@example.test" {
+		t.Fatalf("installer owner lookup failed: %v", err)
+	}
+	if _, err := installerOwner(ctx, db, buyer); err == nil {
+		t.Fatal("installer accepted a confirmed customer as owner")
+	}
+	exec(fmt.Sprintf("update auth.users set email=null where id='%s'", owner))
+	if u, err := installerOwner(ctx, db, owner); err != nil || u.Email != "" {
+		t.Fatalf("installer rejected a confirmed owner with a null email: %v", err)
+	}
+
 	call := func(id, path string, v any, status int) string {
 		t.Helper()
 		b, _ := json.Marshal(v)

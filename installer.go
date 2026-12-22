@@ -54,12 +54,24 @@ func installerCommand(action string) error {
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
 		return errors.New("Terminal interaktif diperlukan.")
 	}
-	var u user
-	e = db.QueryRow(ctx, "select p.id,p.role,a.email from profiles p join auth.users a on a.id=p.id where p.id=$1 and role='superadmin' and a.email_confirmed_at is not null", os.Getenv("ZETA_FIRST_OWNER")).Scan(&u.ID, &u.Role, &u.Email)
-	if e != nil {
-		return errors.New("Pemilik Supabase terverifikasi tidak ditemukan.")
+	u, err := installerOwner(ctx, db, os.Getenv("ZETA_FIRST_OWNER"))
+	if err != nil {
+		return err
 	}
 	return promptServices(u, hidden)
+}
+
+func installerOwner(ctx context.Context, pool *pgxpool.Pool, id string) (u user, err error) {
+	err = pool.QueryRow(ctx, `select p.id, p.role, coalesce(a.email, '')
+ from zeta.profiles p join auth.users a on a.id = p.id
+ where p.id = $1 and p.role = 'superadmin' and a.email_confirmed_at is not null`, id).Scan(&u.ID, &u.Role, &u.Email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return user{}, errors.New("Pemilik Supabase terverifikasi tidak ditemukan.")
+	}
+	if err != nil {
+		return user{}, fmt.Errorf("Gagal membaca akun pemilik: %w", databaseFailure(err))
+	}
+	return u, nil
 }
 
 func probeSocket(ctx context.Context, host string, httpClient *http.Client) error {
@@ -73,6 +85,10 @@ func probeSocket(ctx context.Context, host string, httpClient *http.Client) erro
 func promptServices(u user, ask prompt) error {
 	fmt.Println("Integrasi opsional · Enter untuk lewati. Semua input disembunyikan.")
 	for _, name := range []string{"Fintar", "SMTP2GO", "Cloudflare", "Provider VPS"} {
+		if name == "SMTP2GO" && u.Email == "" {
+			fmt.Println("SMTP2GO dilewati karena akun pemilik tidak memiliki alamat email. Atur nanti di Admin → Integrasi.")
+			continue
+		}
 		c := config{Service: name}
 		var err error
 		if name == "Provider VPS" {

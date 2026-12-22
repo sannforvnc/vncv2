@@ -50,7 +50,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:280c163c260a617f038e358388d70ff54a463d6ad16a8cc933207e5508fff77d -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2b883164dbb91be3e970c352c3ab89a898691e7026911ee3724e001951634e8c -->
+
 B29: CA Ubuntu menolak rantai pooler Supabase. CA khusus berhasil memverifikasi host. HTTPS publik belum lulus sebelum deployment.
+
+B30: jika installer lama berhenti pada lookup pemilik setelah COMMIT, unduh ulang installer dari main. Konfigurasi dan bootstrap pemilik yang telah selesai dipakai kembali.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
