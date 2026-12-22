@@ -14,7 +14,13 @@
 
 <!-- coderabbit-ai-generated-section:v1:d7da9028d721227afd7a8ffe9d1df69b33170808d349a427464147793c645a67 -->
 
-Wizard memerlukan UUID akun Supabase terverifikasi. Hanya akun itu yang mendapat peran superadmin pertama setelah migrasi. Periksa Audit → bootstrap. Untuk instalasi manual tanpa wizard, operator tepercaya menjalankan scripts/bootstrap-admin.sh dengan UUID pemilik terverifikasi dan konfigurasi PG.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:adfa975542b536b2f2a12dae1f28bda37b93b9ef960b6e6f2dfb1c6590c090e5 -->
+
+Installer terminal memerlukan UUID akun Supabase terverifikasi. Hanya akun itu yang mendapat peran superadmin pertama setelah migrasi. Periksa Audit → bootstrap. Untuk instalasi manual tanpa wizard, operator tepercaya menjalankan scripts/bootstrap-admin.sh dengan UUID pemilik terverifikasi dan konfigurasi PG.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Buka Admin → Integrasi → Settings / Environment & Integrations. Perluas setiap baris untuk petunjuk dan waktu uji. READY berlaku per pemeriksaan, NEEDS_CONFIGURATION menandakan konfigurasi belum aktif atau belum lengkap, CONNECTION_FAILED berarti uji gagal. Klik Periksa server & domain untuk memeriksa ulang. Uji Fintar dan SMTP2GO secara eksplisit di versi aktif; pilih Uji & kelola akun provider untuk sinkronisasi dan pengaturan per akun. Jangan masukkan API key sebagai nama akun.
 

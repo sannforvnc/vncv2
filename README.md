@@ -58,7 +58,13 @@
 
 # ZetaCloud — marketplace sandbox
 
-**VPS baru:** ikuti [First-Time Setup](INSTALLATION.md#first-time-setup). Installer membuat konfigurasi melalui wizard privat. Siapkan Supabase dan UUID pemilik terverifikasi, lalu tambahkan layanan lain di Admin → Integrasi. Petunjuk variabel manual di bawah hanya untuk pengembangan.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2df6209a7089fb882df790c637c13b5666662b36dc9580e12c61262190d23354 -->
+
+**VPS baru:** ikuti [konfigurasi terminal](INSTALLATION.md#konfigurasi-terminal). Siapkan Supabase, UID pemilik terverifikasi dan DNS langsung ke VPS.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

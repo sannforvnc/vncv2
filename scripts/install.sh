@@ -12,7 +12,7 @@ exec 9>"$root/install.lock"
 flock -n 9
 work=$(mktemp -d "$root/releases/build.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-cp -r -- src *.go setup.html package*.json go.mod go.sum index.html vite.config.js tsconfig.json "$work/"
+cp -r -- src *.go package*.json go.mod go.sum index.html vite.config.js tsconfig.json "$work/"
 (
  cd "$work"
  npm ci --ignore-scripts --no-audit --no-fund

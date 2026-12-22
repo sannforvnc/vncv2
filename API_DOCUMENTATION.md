@@ -54,7 +54,13 @@
 
 # REST /api
 
-GET /api/admin/environment (superadmin) mengembalikan daftar Service, Status, Checked dan Guide tanpa nilai rahasia. Pengujian DNS dapat memakai cache 60 detik. Fintar, email dan inventaris menggunakan hasil pemeriksaan tersimpan. POST /setup hanya tersedia pada proses sementara lokal installer, bukan API pelanggan.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:049d36007cdbd63d04a2508781e20388f6e60a8c6dbab5a64262bb0ef45c50bb -->
+
+GET /api/admin/environment (superadmin) mengembalikan daftar Service, Status, Checked dan Guide tanpa nilai rahasia. Pengujian DNS dapat memakai cache 60 detik. Fintar, email dan inventaris menggunakan hasil pemeriksaan tersimpan. Tidak ada API setup.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

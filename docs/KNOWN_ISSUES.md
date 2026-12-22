@@ -26,15 +26,33 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-- Koneksi Supabase hosted dan alur wizard menggunakan kredensial pemilik belum diuji.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:04fd6a933c3e69316ead14c85d087d3364d2a5819dd880cc61a5e1c5c5d4eab8 -->
+
+- Login PostgreSQL hosted dan integrasi asli memerlukan kredensial pemilik.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-- Marketplace dan dashboard admin utama bergantung pada PostgreSQL. Mode NEEDS_CONFIGURATION hanya menyalakan dashboard setup privat. Cloudflare tidak mengubah DNS.
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:95902a3f67fab37189209f97954e444f7e7ec235316a40a8c9a42fe9125be86f -->
+
+- PostgreSQL dan Supabase Auth wajib. Cloudflare memeriksa zona tanpa mengubah DNS.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-Wizard: hanya proyek hosted baru dengan host Direct atau Session pooler, sandi kompatibel systemd, dan pilihan privat atau enam domain tetap. Koneksi hosted dan pengujian clean VPS masih memerlukan akses.
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:280c163c260a617f038e358388d70ff54a463d6ad16a8cc933207e5508fff77d -->
+
+B29: CA Ubuntu menolak rantai pooler Supabase. CA khusus berhasil memverifikasi host. HTTPS publik belum lulus sebelum deployment.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -331,9 +331,9 @@ func audit(ctx context.Context, tx pgx.Tx, u user, action string, detail any) er
 	return tx.Commit(ctx)
 }
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "setup" || os.Args[1] == "setup-dashboard") {
-		if err := runSetup(os.Args[1] == "setup-dashboard"); err != nil {
-			slog.Error("Setup gagal atau kedaluwarsa. Periksa terminal dan jalankan kembali installer.")
+	if len(os.Args) > 1 {
+		if err := installerCommand(os.Args[1]); err != nil {
+			slog.Error(err.Error())
 			os.Exit(1)
 		}
 		return

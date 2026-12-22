@@ -84,7 +84,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:79255319e88e0e9e95992e017188b51cd39f0926bd46d11e9b88ae851f9e3973 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:40a0d590f5106cc8e065bc57bb4fe957c2f356bc66047f858f1ef6ac754ca17c -->
+
 # Perubahan belum dirilis
+
+- Ganti wizard web dengan terminal, diagnosis Session Pooler, CA Supabase, integrasi opsional dan verifikasi deployment langsung Caddy/WSS.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Installer unduhan mendukung --update dengan pemeriksaan migrasi dan backup sebelum update.
 

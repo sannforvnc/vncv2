@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
+set +x
 set -Eeuo pipefail
+export LC_ALL=C
 umask 077
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]] || { echo 'Use sudo bash install.sh'; exit 1; }
@@ -21,6 +23,8 @@ if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
  if ! command -v docker >/dev/null; then apt-get install -qy docker.io; fi
  systemctl enable --now docker
  docker info >/dev/null
+ stage=network
+ getent ahosts github.com >/dev/null
  stage=source
  work=$(mktemp -d /var/tmp/zetacloud.XXXXXXXX)
  cleanup(){
@@ -45,6 +49,11 @@ if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
  docker cp "$cid:/zetacloud" .
  docker cp "$cid:/dist" .
  stage=install
+ if [[ -L /opt/zetacloud/current && ${1:-} != --update && -t 0 ]] && ! cmp -s REVISION /opt/zetacloud/current/REVISION; then
+  read -rp 'Versi sebelumnya terdeteksi. Lanjutkan update dan pertahankan konfigurasi? [y/N] ' answer
+  [[ $answer == y || $answer == Y ]] || exit 1
+  set -- --update
+ fi
  if [[ ${1:-} == --update ]]; then
   ZETA_CONFIG=$config bash ./update.sh
  else
@@ -70,7 +79,7 @@ failure(){
  if [[ $switched == 1 && -n $old ]]; then
   ln -s "$old" "$base/rollback.$$"
   mv -Tf "$base/rollback.$$" "$base/current"
-  systemctl restart zetacloud-api zetacloud-worker
+  if [[ -e $conf/configured ]]; then systemctl restart zetacloud-api zetacloud-worker; else systemctl stop zetacloud-api zetacloud-worker; fi
   echo 'Previous binary reselected. Check health and schema compatibility.' >&2
  fi
  exit 1
@@ -98,16 +107,37 @@ if [[ -L $base/current ]]; then
 else
  [[ -z $(ss -Hlt 'sport = :8080') ]]
 fi
-mode=${ZETA_MODE:-staging}
+mode=${ZETA_MODE:-public}
+if [[ -f $conf/configured && ! -f $conf/public && -z ${ZETA_MODE:-} ]]; then
+ mode=staging
+ if [[ -t 0 ]]; then
+  read -rp 'Aktifkan enam domain publik melalui Caddy? [Y/n] ' answer
+  if [[ -z $answer || $answer == y || $answer == Y ]]; then mode=public; fi
+ fi
+fi
 [[ -f $conf/public ]] && mode=public
 [[ $mode == staging || $mode == public ]]
 step configuration
 install -d -m700 "$conf"
+install -d -m755 "$base"
 source deploy/env.sh
+for unit in zetacloud-activate.path zetacloud-setup.service; do
+ if [[ -f /etc/systemd/system/$unit ]]; then systemctl disable --now "$unit"; fi
+done
+if [[ -f /etc/systemd/system/zetacloud-activate.service ]]; then systemctl stop zetacloud-activate.service; fi
+if [[ -f $conf/runtime.env && -e $base/.env ]]; then
+ cmp -s "$conf/runtime.env" "$base/.env" || { echo 'Konfigurasi /opt dan /etc berbeda. Keduanya dipertahankan.' >&2; exit 1; }
+fi
+if [[ ! -e $base/supabase-root-2021.crt ]]; then
+ install -m644 deploy/supabase-root-2021.crt "$base/"
+fi
+cmp deploy/supabase-root-2021.crt "$base/supabase-root-2021.crt"
 if [[ ! -e $conf/runtime.env ]]; then
  [[ ! -L $conf/runtime.env ]]
  if [[ -e $conf/.env ]]; then
   pending=$conf/.env
+ elif [[ -e $base/.env ]]; then
+  pending=$base/.env
  elif [[ -n ${ZETA_CONFIG:-} ]]; then
   pending=$ZETA_CONFIG
  elif [[ -e .env ]]; then
@@ -115,13 +145,14 @@ if [[ ! -e $conf/runtime.env ]]; then
  elif [[ -e runtime.env ]]; then
   pending=$PWD/runtime.env
  else
-  [[ ( -z $old || -f $conf/setup.code ) && $mode == staging ]] || { echo 'Setup awal hanya tersedia dalam mode privat.' >&2; exit 1; }
-  deferred=1
+  [[ -t 0 ]] || { echo 'Terminal interaktif atau konfigurasi root diperlukan.' >&2; exit 1; }
+  [[ ! -e $conf/configured && ! -e $conf/owner-initialized && ! -L $base/.env ]]
+  ./zetacloud init-terminal
+  pending=$base/.env
  fi
 fi
-if [[ ${deferred:-0} != 1 ]]; then
 load_config "${pending:-$conf/runtime.env}"
-if [[ ! -e $conf/configured && -n ${ZETA_FIRST_MODE:-} ]]; then mode=${ZETA_MODE:-$ZETA_FIRST_MODE}; fi
+if [[ ( ! -t 0 || ${ZETA_REQUIRE_AUTH:-} != 1 ) && ! -e $conf/configured && -n ${ZETA_FIRST_MODE:-} ]]; then mode=${ZETA_MODE:-$ZETA_FIRST_MODE}; fi
 if [[ ${ZETA_REQUIRE_AUTH:-} == 1 ]]; then
  step supabase-auth
  printf 'header = "apikey: %s"\n' "$SUPABASE_PUBLISHABLE_KEY" |
@@ -135,6 +166,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -qy ca-certificates curl gnupg postgresql-client
 step database
+./zetacloud check-db
 version=$(psql -XAt -v ON_ERROR_STOP=1 -c 'show server_version_num')
 [[ $version -ge 150000 ]]
 client="postgresql-client-$((version/10000))"
@@ -151,6 +183,12 @@ if [[ -n ${pending:-} ]]; then
  fi
  ln "$conf/.env" "$conf/runtime.env"
 fi
+if [[ ! -e $base/.env ]]; then
+ [[ ! -L $base/.env ]]
+ install -m600 "$conf/runtime.env" "$base/.env"
+fi
+[[ ! -L $base/.env && $(stat -c '%u:%a' "$base/.env") == 0:600 ]]
+cmp "$conf/runtime.env" "$base/.env"
 schema=$(psql -XAt -v ON_ERROR_STOP=1 -c "select to_regnamespace('zeta') is not null")
 if [[ $schema == t ]]; then ./backup.sh; fi
 scripts/migrate.sh
@@ -159,6 +197,18 @@ if [[ -n ${ZETA_FIRST_OWNER:-} && ! -e $conf/owner-initialized ]]; then
  scripts/bootstrap-admin.sh "$ZETA_FIRST_OWNER"
  touch "$conf/owner-initialized"
 fi
+if [[ -t 0 && -n ${ZETA_FIRST_OWNER:-} && ! -e $conf/integrations-prompted ]]; then
+ step integrations
+ ./zetacloud init-integrations
+ touch "$conf/integrations-prompted"
+fi
+if [[ $mode == public ]]; then
+ step dns-and-ports
+ apt-get install -qy dnsutils iproute2
+ [[ ${ZETA_REQUIRE_AUTH:-} == 1 && $PGHOST != /var/run/postgresql && $PGHOST != 127.0.0.1 ]]
+ source deploy/public.sh
+ check_routes
+ prepare_proxy
 fi
 step services
 if ! id zetacloud >/dev/null 2>&1; then useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin zetacloud; fi
@@ -171,27 +221,6 @@ if [[ ! -d $dest ]]; then
  cp -r -- zetacloud REVISION dist scripts deploy migrations ./*.sh Caddyfile "$tmp/"
  chmod -R u=rwX,go=rX "$tmp"
  mv -T "$tmp" "$dest"
-fi
-if [[ ${deferred:-0} == 1 ]]; then
- step setup-dashboard
- if [[ ! -e $conf/setup.code ]]; then
-  (set -C; openssl rand -hex 32 > "$conf/setup.code")
- fi
- install -m644 deploy/zetacloud-setup.service deploy/zetacloud-activate.service deploy/zetacloud-activate.path /etc/systemd/system/
- ln -s "$dest" "$base/link.$$"
- mv -Tf "$base/link.$$" "$base/current"
- systemctl daemon-reload
- systemctl enable --now zetacloud-setup.service zetacloud-activate.path
- curl -fsS --retry 8 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:8787/setup-health >/dev/null
- echo 'NEEDS_CONFIGURATION — Dashboard setup siap. Migrasi dan layanan marketplace menunggu database.'
- echo 'Di komputer Anda: ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS'
- echo 'Buka http://127.0.0.1:8787/ melalui tunnel SSH.'
- if [[ -t 0 ]]; then
-  { printf 'Kode pemilik: '; cat "$conf/setup.code"; } >/dev/tty
- else
-  echo 'Lihat kode pemilik dari terminal privat VPS: sudo cat /etc/zetacloud/setup.code'
- fi
- exit 0
 fi
 for role in api worker; do
  sed "s/%i/$role/g" deploy/zetacloud@.service >"/etc/systemd/system/zetacloud-$role.service"
@@ -208,32 +237,33 @@ step health
 ./health-check.sh
 if [[ $mode == public ]]; then
  step public
- [[ ${ZETA_REQUIRE_AUTH:-} == 1 && $PGHOST != /var/run/postgresql && $PGHOST != 127.0.0.1 ]]
- for domain in zetacloud admin login console vnc api-zetav1; do getent ahosts "$domain.zeetasi.cloud" >/dev/null; done
- if [[ ! -e /etc/caddy/Caddyfile ]]; then
-  [[ -z $(ss -Hlt '( sport = :80 or sport = :443 )') ]]
-  apt-get install -qy caddy ufw
-  caddy validate --config Caddyfile --adapter caddyfile
-  install -m644 Caddyfile /etc/caddy/Caddyfile
- else
-  cmp Caddyfile /etc/caddy/Caddyfile
- fi
- ufw allow 80/tcp
- ufw allow 443/tcp
  systemctl enable --now caddy
  systemctl reload caddy
+ systemctl is-active --quiet caddy
  for domain in zetacloud admin login console vnc api-zetav1; do
-  scripts/health-check.sh "https://$domain.zeetasi.cloud"
-  echo "https://$domain.zeetasi.cloud"
+  url="https://$domain.zeetasi.cloud"
+  echo "HTTPS: $url"
+  curl --retry 6 --retry-delay 5 --retry-all-errors -fsS --max-time 10 "$url/api/health" | grep -qF '"database":"ok"'
+  curl -fsS --max-time 10 "$url/" | grep -qi '<html'
  done
+ ./zetacloud check-wss
  touch "$conf/public"
- ./health-check.sh
 fi
+./zetacloud check-integrations
 touch "$conf/configured"
-if [[ -f $conf/setup.code ]]; then
- systemctl disable --now zetacloud-activate.path zetacloud-setup.service
- rm -f -- "$conf/setup.code" "$conf/supabase.pending" "$conf/activate.request"
-fi
-if [[ $mode == staging ]]; then echo 'Akses privat: http://127.0.0.1:8080 melalui SSH tunnel.'; fi
-echo 'Masuk sebagai pemilik → Admin → Integrasi untuk memeriksa konfigurasi.'
 step "Healthy: $rev ($mode). Securely escrow /etc/zetacloud/backup.key separately."
+echo 'Backend: OK | Frontend: OK | Database: OK | Worker: OK'
+if [[ $mode == public ]]; then
+ cat <<'END'
+ZETACLOUD INSTALLATION COMPLETED
+Website: https://zetacloud.zeetasi.cloud
+Admin: https://admin.zeetasi.cloud
+API: https://api-zetav1.zeetasi.cloud
+Login: https://login.zeetasi.cloud
+VNC: https://vnc.zeetasi.cloud
+Console: https://console.zeetasi.cloud
+Reverse Proxy: OK | HTTPS: OK | WebSocket: OK (handshake console)
+END
+else
+ echo 'STAGING · Reverse Proxy, HTTPS dan WebSocket publik belum diuji.'
+fi

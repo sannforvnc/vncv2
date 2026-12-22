@@ -43,7 +43,7 @@ func storage(ctx context.Context, path string, body []byte) ([]byte, error) {
 	if e != nil {
 		return nil, invalid
 	}
-	if body != nil {
+	if body != nil || path == "/bucket/j2me" {
 		req.Header.Set("apikey", secret)
 		if !strings.HasPrefix(secret, "sb_secret_") {
 			req.Header.Set("Authorization", "Bearer "+secret)

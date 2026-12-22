@@ -25,7 +25,13 @@
 
 <!-- coderabbit-ai-generated-section:v1:e4cceda54ed9406af14240608d43fb4db19e2ce1bc4c5475a6ac1949da5e8327 -->
 
-Installer membaca runtime.env yang sudah terpasang terlebih dahulu, kemudian /etc/zetacloud/.env, ZETA_CONFIG, .env atau runtime.env di direktori skrip. Jika kosong semua, wizard membuat /etc/zetacloud/.env root 0600 dan installer membuat hard link runtime.env untuk systemd. Proses Go di luar installer tidak memuat dotenv. ZETA_FIRST_OWNER dan ZETA_FIRST_MODE untuk bootstrap; J2ME_STORAGE_SEALED berisi ciphertext server, bukan kunci mentah. Kunci anon JWT lama diterima hanya di kolom kunci publik bila role anon. Fintar, SMTP2GO dan provider dikonfigurasi melalui admin.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2050b91dcdc48186249a3223ad7998e33ff90b71c8d01a6b310e7eb7d348d1aa -->
+
+Installer memprioritaskan /etc/zetacloud/runtime.env lama, /etc/zetacloud/.env, /opt/zetacloud/.env dan konfigurasi otomatisasi root 0600. Tanpa konfigurasi, terminal membuat /opt/zetacloud/.env untuk systemd. Salinan runtime.env dipakai oleh backup dan health check. Installer menolak berkas berbeda. J2ME_STORAGE_SEALED menyimpan ciphertext.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -37,7 +43,13 @@ runtime.env bukan skrip shell. Satu KEY=value per baris tanpa tanda kutip, spasi
 
 <!-- coderabbit-ai-generated-section:v1:c154b98bf17236927b2c0c28558ebd5980660cba864ed71ed00efb7fa6ca543f -->
 
-- Wajib PGHOST, PGUSER, PGPORT, PGDATABASE dan MASTER_KEY_BASE64. Untuk TCP, isi PGPASSWORD atau PGPASSWORD_BASE64; wizard menghasilkan PGPASSWORD_BASE64 secara otomatis. Base64 bukan enkripsi; simpan konfigurasi sebagai rahasia dengan izin root 0600.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b6bb64981fad5c2dd03956a1be0d26dc35fa681bc4e7456f4b114d43297c0029 -->
+
+- Wajib PGHOST, PGUSER, PGPORT, PGDATABASE dan MASTER_KEY_BASE64. Untuk TCP, isi PGPASSWORD atau PGPASSWORD_BASE64; installer menghasilkan PGPASSWORD_BASE64 secara otomatis. Base64 bukan enkripsi; simpan konfigurasi sebagai rahasia dengan izin root 0600.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Hosted: wajib PGSSLMODE=verify-full dengan PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt (tambahkan CA yang dipercaya ke trust store), ZETA_REQUIRE_AUTH=1, SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY. Pastikan endpoint Auth dan DB dari proyek sama. Hanya database fixture loopback boleh tanpa Auth untuk katalog.

@@ -30,32 +30,46 @@ MASTER_KEY_BASE64=$(openssl rand -base64 32)
 CFG
 sed 's/PGDATABASE=zeta_stage/PGDATABASE=zeta_restore/' runtime.env > restore.env
 sudo chown root:root runtime.env restore.env
+# Interactive terminal input must never echo secret fields, even on failure.
+sudo python3 - <<'PYTEST'
+import os, pty, secrets, select, termios, time
+pid, fd = pty.fork()
+if not pid:
+    os.execl("./zetacloud", "./zetacloud", "init-terminal")
+secret = secrets.token_hex(18).encode()
+transcript = b""
+for label in (b"Publishable", b"Secret Key", b"Database Password", b"User UID"):
+    while label not in transcript:
+        assert select.select([fd], [], [], 5)[0]
+        transcript += os.read(fd, 4096)
+    for _ in range(100):
+        if not termios.tcgetattr(fd)[3] & termios.ECHO:
+            break
+        time.sleep(.01)
+    assert not termios.tcgetattr(fd)[3] & termios.ECHO
+    os.write(fd, secret + b"\n")
+while select.select([fd], [], [], 5)[0]:
+    try:
+        block = os.read(fd, 4096)
+    except OSError:
+        break
+    if not block:
+        break
+    transcript += block
+assert os.waitpid(pid, 0)[1] != 0 and secret not in transcript
+assert not os.path.exists("/opt/zetacloud/.env")
+PYTEST
 if [[ ${GITHUB_EVENT_NAME:-} == push && $GITHUB_REPOSITORY == sannforvnc/vncv2 ]]; then
  mkdir download
  curl -fsSL --retry 3 "https://raw.githubusercontent.com/sannforvnc/vncv2/$GITHUB_SHA/install.sh" -o download/install.sh
  cmp install.sh download/install.sh
- sudo ZETA_REVISION="$GITHUB_SHA" bash download/install.sh
+ sudo ZETA_CONFIG="$tmp/runtime.env" ZETA_REVISION="$GITHUB_SHA" bash download/install.sh
 else
- # Keep the real test config out of the installer's input search path.
- mv runtime.env expected.env
  sudo bash install.sh
- sudo mv expected.env runtime.env
 fi
-sudo systemctl is-active --quiet zetacloud-setup.service
-mv runtime.env expected.env
-sudo bash install.sh
-sudo bash update.sh
-sudo mv expected.env runtime.env
-sudo systemctl is-active --quiet zetacloud-setup.service
-sudo test ! -e /etc/zetacloud/runtime.env
-curl -fsS http://127.0.0.1:8787/setup-health
-sudo install -m600 runtime.env /etc/zetacloud/.fixture.env
-sudo mv /etc/zetacloud/.fixture.env /etc/zetacloud/.env
-sudo touch /etc/zetacloud/activate.request
-for _ in {1..100}; do
- if sudo test -e /etc/zetacloud/configured && ! systemctl is-active --quiet zetacloud-setup.service; then break; fi
- sleep 1
-done
+sudo cmp runtime.env /opt/zetacloud/.env
+[[ $(sudo stat -c '%u:%a' /opt/zetacloud/.env) == 0:600 ]]
+[[ -z $(ss -Hlt 'sport = :8787') ]]
 sudo test -e /etc/zetacloud/configured
 if systemctl is-active --quiet zetacloud-setup.service; then exit 1; fi
 sudo cmp runtime.env /etc/zetacloud/.env
@@ -67,6 +81,9 @@ sudo cmp runtime.env /etc/zetacloud/runtime.env
 if sudo ./zetacloud setup; then exit 1; fi
 sudo systemctl restart zetacloud-api zetacloud-worker
 sudo bash health-check.sh
+sudo apt-get install -y ufw
+sudo ufw --dry-run allow 80/tcp >/dev/null
+sudo ufw --dry-run allow 443/tcp >/dev/null
 
 # Exercise a downloaded update against a prior release without customer data.
 revision=$(cat REVISION)

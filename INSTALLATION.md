@@ -55,7 +55,13 @@ Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZE
 
 <!-- coderabbit-ai-generated-section:v1:ebc8ccdee1ba530e245db4ed1d824ce323e98a1ea27885a8e97d0032e845c152 -->
 
-3. Dari direktori ekstraksi tepercaya jalankan `sudo bash install.sh`. Pada VPS baru tanpa konfigurasi, ikuti First-Time Setup di bawah. Mode privat adalah default.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7aad5e3bd19d96cab0250d77679f55529417b1ca98b7f4c3fe0578bfaf88ce8c -->
+
+3. Jalankan sudo bash install.sh dari paket tepercaya. Instalasi baru interaktif memakai domain publik. Gunakan ZETA_MODE=staging untuk pengujian privat.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 4. Untuk uji domain terkontrol, setelah DNS benar dan firewall SSH diamankan, gunakan `sudo ZETA_MODE=public bash install.sh` di host khusus. Hanya untuk staging yang diizinkan. Membuka aturan TCP 80/443 UFW, tidak mengaktifkan firewall yang sebelumnya nonaktif. Caddy mengelola TLS. Konfigurasi Caddy berbeda harus diselesaikan operator. Kegagalan HTTPS bukan sukses; periksa journalctl -u caddy dan jalankan ulang setelah DNS/sertifikat siap.
@@ -63,7 +69,13 @@ Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZE
 
 <!-- coderabbit-ai-generated-section:v1:8c0409b0fe968a4f21d7b798c66f63f1a93e74fe4c1f3166ec5649b0f76044ab -->
 
-5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi. Jika installer telah diunduh langsung dari GitHub, jalankan installer tersebut dengan argumen `--update` dan ZETA_REVISION yang sesuai. Update memeriksa seluruh migrasi lama sebelum backup dan migrasi. Untuk instalasi dengan database belum dikonfigurasi, jalankan update untuk meneruskan setup privat.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d7fe1ca453846ec3b05d7f82ce8a3434336a75d7a3ed07d117058c88ca725c7b -->
+
+5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi. Jika installer telah diunduh langsung dari GitHub, jalankan installer tersebut dengan argumen `--update` dan ZETA_REVISION yang sesuai. Update memeriksa seluruh migrasi lama sebelum backup dan migrasi. Untuk instalasi dengan database belum dikonfigurasi, jalankan update untuk meneruskan konfigurasi terminal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 6. Belum tersedia unduhan rilis resmi. Jangan gunakan curl | sudo bash. Docker tidak diberikan kepada proses systemd, emulator nonaktif.
@@ -92,19 +104,55 @@ Installer mengambil revisi yang sama, membandingkan skrip, membangun React dan G
 
 <!-- coderabbit-ai-generated-section:v1:e42d642eda75025e95651b74715da53f2943b193a1aad8d1275b3286b4113d8a -->
 
-## First-Time Setup
+<!-- coderabbit-ai-generated:v1 -->
 
-1. Jalankan installer dari terminal SSH. Installer selesai dengan status NEEDS_CONFIGURATION bila belum ada konfigurasi database. Biarkan layanan setup aktif.
-2. Di komputer Anda, buka tunnel yang dicetak installer: `ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS`. Buka http://127.0.0.1:8787 dan masukkan kode pemilik yang dicetak ke terminal privat.
-3. Siapkan proyek Supabase baru. Masukkan Project URL, Publishable Key dan, bila perlu Storage J2ME, Secret Key. Klik **Uji Supabase & lanjut**. Pilih **Lewati database untuk sekarang** bila belum siap. Untuk melanjutkan, buka kembali dashboard, masukkan kode pemilik dan klik lanjut dengan kolom Supabase kosong.
+<!-- coderabbit-ai-generated-section:v1:c6b138a0fb22a3b5a5d4e7a342357a58f85916fd0819f4f0c1da145ac4ff9fd3 -->
+
+## Konfigurasi terminal
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:818f97554d5c272e2e590e544c91645808da324ab3309886710c038918dbbfe7 -->
+
+1. Jalankan perintah di atas pada VPS 49.128.188.216. Jika versi lama terdeteksi, konfirmasi pembaruan. Jangan hapus konfigurasi lama. Installer menonaktifkan unit setup web lama.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7df9ec8e02af26bcb5ffac3e304f398bac74986fdf23f005b6c033cf8d344cf3 -->
+
+2. Pastikan record A DNS only untuk zetacloud, admin, login, console, vnc dan api-zetav1 di zeetasi.cloud mengarah ke VPS tanpa AAAA. Caddy menangani TLS dan WebSocket. Pastikan Civo mengizinkan 80/443, port SSH khusus administrator serta DNS dan koneksi keluar 5432/443. UFW nonaktif tidak diaktifkan paksa.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:96f1cd91003dfb743427f987ae70b98cb5119fcd9b709ddfa0f7199ee0f7ca1f -->
+
+3. Proyek vdyhtavaolqzseitflpz, Session Pooler aws-0-ap-northeast-2.pooler.supabase.com:5432, database postgres dan role pooler sudah ditentukan. Masukkan Publishable Key, Secret Key opsional, Database Password asli tanpa percent-encoding dan UID dari Authentication → Users dengan email terverifikasi. Jangan gunakan password GitHub. Tidak ada halaman setup.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:8115760ed45d3837bf86446c26192473c42ddbfdd32c345043a9315447efe141 -->
 
-4. Untuk aktivasi, salin host **Connect → Session pooler** (port 5432), gunakan Database Password dari proyek dan masukkan User UID pemilik dengan email terkonfirmasi. Password GitHub dan Supabase Secret Key tidak digunakan sebagai password PostgreSQL. Dashboard memverifikasi koneksi dan menjadwalkan migrasi serta aktivasi systemd. Setelah health check selesai, buka http://127.0.0.1:8080. Jika aktivasi gagal, lihat `journalctl -u zetacloud-activate.service` dan gunakan **Coba aktivasi lagi** setelah masalah diperbaiki. Masukkan password asli tanpa percent-encoding; wizard menangani karakter khusus.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:048379239acaff0611150b45bf33a106a0b8f059b9c08368f3bf0d2a38853328 -->
+
+4. Installer memeriksa Auth, DNS, TCP, TLS verify-full, role dan query, lalu membuat /opt/zetacloud/.env root 0600. Untuk database lama gunakan konfigurasi dan master key asli. Migrasi dan bootstrap pemilik otomatis. Enter melewati Fintar sandbox, SMTP2GO, Cloudflare dan provider. Untuk Civo isi region agar installer dapat membaca aturan firewall akun untuk IP VPS (100 instance pertama).
 
 <!-- /coderabbit-ai-generated:v1 -->
-5. Tambahkan Fintar, SMTP2GO, Cloudflare atau provider di Admin → Integrasi bila siap. Cloudflare menguji akses baca zona; atur record DNS secara terpisah. Untuk pemulihan gunakan konfigurasi root 0600 dengan master key asli. Jangan membuka port 8787 atau 8080 ke internet.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7fa2b93392c50d190c0cccbb1400695bf1edf42755013272da46c7fca53aa17c -->
+
+5. Setelah pemeriksaan HTTPS, API, frontend, worker dan WSS console berhasil, buka https://admin.zeetasi.cloud. Lengkapi integrasi opsional di Admin → Integrasi. Status Storage memeriksa metadata bucket privat j2me, bukan unggah. WSS tidak menguji sesi pelanggan. Jangan buka port internal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

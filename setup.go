@@ -3,33 +3,32 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
-	_ "embed"
+
 	"encoding/base64"
-	"encoding/hex"
+
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/url"
+
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
+
 	"time"
 
+	"crypto/tls"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/term"
 )
 
-//go:embed setup.html
-var setupHTML string
-
 type setupInput struct {
-	Code, Project, Public, Storage, Host, Password, Owner, Mode string
+	Project, Public, Storage, Host, Password, Owner, Mode string
 }
 
 var projectPattern = regexp.MustCompile(`^https://([a-z0-9]{8,40})\.supabase\.co$`)
@@ -143,7 +142,7 @@ func (s setupInput) database() (string, error) {
 	return "", errors.New("Salin host Direct atau Session pooler port 5432 dari Connect di Supabase.")
 }
 
-const caFile = "/etc/ssl/certs/ca-certificates.crt"
+const caFile = "/opt/zetacloud/supabase-root-2021.crt"
 
 func verifyKeys(ctx context.Context, s setupInput) error {
 	if !supabaseCheck(ctx, s.Project, s.Public, false) {
@@ -154,19 +153,109 @@ func verifyKeys(ctx context.Context, s setupInput) error {
 	}
 	return nil
 }
-func verifySetup(ctx context.Context, s setupInput, user string) error {
-	if e := verifyKeys(ctx, s); e != nil {
-		return e
+
+const projectURL = "https://vdyhtavaolqzseitflpz.supabase.co"
+const poolHost = "aws-0-ap-northeast-2.pooler.supabase.com"
+
+func databaseFailure(err error) error {
+	var pg *pgconn.PgError
+	var cert *tls.CertificateVerificationError
+	var dns *net.DNSError
+	switch {
+	case errors.As(err, &pg):
+		switch {
+		case strings.Contains(strings.ToLower(pg.Message), "tenant"):
+			return errors.New("Pooler: proyek atau pengguna tidak ditemukan. Cocokkan region dan postgres.<project-ref> di Connect.")
+		case pg.Code == "28P01":
+			return errors.New("Autentikasi ditolak (28P01). Masukkan Database Password asli, tanpa URL encoding. Periksa pengguna pooler.")
+		case pg.Code == "3D000":
+			return errors.New("Database tidak ditemukan (3D000). Periksa nama database.")
+		case pg.Code == "28000":
+			return errors.New("Akses ditolak (28000). Periksa role dan Network Restrictions Supabase untuk IP VPS.")
+		case pg.Code == "53300":
+			return errors.New("Batas koneksi pooler tercapai (53300). Periksa sesi aktif.")
+		}
+		if regexp.MustCompile("^[A-Z0-9]{5}$").MatchString(pg.Code) {
+			return fmt.Errorf("PostgreSQL menolak operasi (SQLSTATE %s). Periksa log proyek Supabase.", pg.Code)
+		}
+	case errors.As(err, &cert):
+		return errors.New("Sertifikat TLS ditolak. Periksa CA Supabase, nama host dan waktu VPS.")
+	case errors.As(err, &dns):
+		return errors.New("DNS gagal. Periksa resolver dan nama host.")
+	case errors.Is(err, context.DeadlineExceeded):
+		return errors.New("Waktu koneksi habis. Periksa firewall keluar, Network Restrictions dan status pooler.")
 	}
-	u := url.URL{Scheme: "postgresql", Host: s.Host + ":5432", Path: "/postgres", User: url.UserPassword(user, s.Password), RawQuery: "sslmode=verify-full&sslrootcert=" + caFile}
-	conn, e := pgx.Connect(ctx, u.String())
-	if e != nil {
-		return errors.New("Koneksi PostgreSQL gagal. Periksa host, sandi, TLS dan izin IP VPS.")
+	return errors.New("Sesi PostgreSQL terputus. Periksa mode Session, batas koneksi dan log pooler.")
+}
+
+func diagnose(ctx context.Context, c *pgx.ConnConfig) (*pgx.Conn, error) {
+	if !strings.HasPrefix(c.Host, "/") {
+		if poolerPattern.MatchString(c.Host) {
+			if c.Port != 5432 || c.Database != "postgres" || !strings.HasPrefix(c.User, "postgres.") {
+				return nil, errors.New("Shared Session Pooler memerlukan port 5432, database postgres dan postgres.<project-ref>.")
+			}
+			fmt.Println("Shared Session Pooler · 5432 · database postgres")
+		}
+		if _, err := net.DefaultResolver.LookupHost(ctx, c.Host); err != nil {
+			return nil, errors.New("DNS PostgreSQL gagal. Periksa host dan resolver VPS.")
+		}
+		fmt.Println("DNS PostgreSQL: OK")
+		d := net.Dialer{Timeout: 6 * time.Second}
+		tcp, err := d.DialContext(ctx, "tcp", net.JoinHostPort(c.Host, fmt.Sprint(c.Port)))
+		if err != nil {
+			return nil, fmt.Errorf("TCP %d gagal. Periksa UFW dan Civo keluar, Network Restrictions Supabase dan IP VPS.", c.Port)
+		}
+		tcp.Close()
+		fmt.Println("TCP PostgreSQL: OK")
+		if c.Host != "127.0.0.1" {
+			if c.TLSConfig == nil || c.TLSConfig.InsecureSkipVerify {
+				return nil, errors.New("TLS verify-full wajib.")
+			}
+			c.Fallbacks = nil
+			c.TLSConfig.VerifyConnection = func(tls.ConnectionState) error { fmt.Println("TLS PostgreSQL: sertifikat dan host valid"); return nil }
+		}
+	}
+	conn, err := pgx.ConnectConfig(ctx, c)
+	if err != nil {
+		return nil, databaseFailure(err)
+	}
+	var database, role string
+	if err = conn.QueryRow(ctx, "select current_database(), current_user").Scan(&database, &role); err != nil {
+		conn.Close(ctx)
+		return nil, databaseFailure(err)
+	}
+	want := c.User
+	if poolerPattern.MatchString(c.Host) {
+		want = "postgres"
+	}
+	if database != c.Database || role != want {
+		conn.Close(ctx)
+		return nil, errors.New("Database atau role aktif tidak cocok dengan konfigurasi.")
+	}
+	fmt.Println("Autentikasi, database dan query PostgreSQL: OK")
+	return conn, nil
+}
+
+func verifySetup(ctx context.Context, s setupInput, user string) error {
+	if err := verifyKeys(ctx, s); err != nil {
+		return err
+	}
+	c, err := pgx.ParseConfig("host=" + s.Host + " port=5432 dbname=postgres user=" + user + " sslmode=verify-full sslrootcert=" + caFile)
+	if err != nil {
+		return errors.New("Periksa konfigurasi TLS dan file CA Supabase.")
+	}
+	c.Password = s.Password
+	conn, err := diagnose(ctx, c)
+	if err != nil {
+		return err
 	}
 	defer conn.Close(ctx)
 	var fresh, confirmed bool
-	e = conn.QueryRow(ctx, "select to_regnamespace('zeta') is null, exists(select from auth.users where id=$1 and email_confirmed_at is not null)", s.Owner).Scan(&fresh, &confirmed)
-	if e != nil || !confirmed {
+	e := conn.QueryRow(ctx, "select to_regnamespace('zeta') is null, exists(select from auth.users where id=$1 and email_confirmed_at is not null)", s.Owner).Scan(&fresh, &confirmed)
+	if e != nil {
+		return databaseFailure(e)
+	}
+	if !confirmed {
 		return errors.New("Pastikan UUID pemilik terdaftar dan email telah dikonfirmasi di Supabase Auth.")
 	}
 	if !fresh {
@@ -217,252 +306,49 @@ ZETA_FIRST_MODE=%s
 	return os.Link(f.Name(), filepath.Join(dir, ".env"))
 }
 
-// The installer-generated code and the draft are separate root-only files.
-func setupDraft(dir, code string, candidate *setupInput) (setupInput, error) {
-	var draft setupInput
-	key, e := hex.DecodeString(code)
-	if e != nil {
-		return draft, invalid
+type prompt func(string) (string, error)
+
+func hidden(label string) (string, error) {
+	fmt.Fprint(os.Stderr, label, ": ")
+	b, err := term.ReadPassword(int(os.Stdin.Fd()))
+	fmt.Fprintln(os.Stderr)
+	if err != nil || len(b) > 4096 {
+		return "", errors.New("Input gagal. Gunakan terminal interaktif VPS.")
 	}
-	box, e := keyBox(base64.StdEncoding.EncodeToString(key))
-	if e != nil {
-		return draft, invalid
-	}
-	path := filepath.Join(dir, "supabase.pending")
-	if candidate == nil {
-		sealed, e := os.ReadFile(path)
-		if e != nil {
-			return draft, e
-		}
-		raw, e := box.Open(nil, nil, sealed, []byte("supabase.pending"))
-		if e != nil {
-			return draft, e
-		}
-		e = json.Unmarshal(raw, &draft)
-		return draft, e
-	}
-	raw, e := json.Marshal(setupInput{Project: candidate.Project, Public: candidate.Public, Storage: candidate.Storage})
-	if e != nil {
-		return draft, e
-	}
-	f, e := os.CreateTemp(dir, ".supabase-")
-	if e != nil {
-		return draft, e
-	}
-	defer os.Remove(f.Name())
-	_, e = f.Write(box.Seal(nil, nil, raw, []byte("supabase.pending")))
-	closeErr := f.Close()
-	if e != nil || closeErr != nil {
-		return draft, invalid
-	}
-	return draft, os.Rename(f.Name(), path)
+	return string(b), nil
 }
 
-func setupHandler(host, code, dir string, verify func(context.Context, setupInput, string) error, done chan struct{}) http.Handler {
-	var mu sync.Mutex
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
-		if r.Host != host {
-			http.NotFound(w, r)
-			return
+func terminalSetup(dir string, ask prompt, verify func(context.Context, setupInput, string) error) error {
+	s := setupInput{Project: projectURL, Host: poolHost, Mode: "public"}
+	fmt.Println("Supabase:", s.Project, "·", s.Host, "· pastikan ini proyek Anda")
+	var err error
+	for _, field := range []struct {
+		label string
+		value *string
+	}{
+		{"Publishable Key", &s.Public}, {"Secret Key (Enter untuk lewati)", &s.Storage},
+		{"Database Password asli (bukan GitHub/API key, tanpa URL encoding)", &s.Password},
+		{"User UID pemilik terverifikasi (Authentication → Users)", &s.Owner},
+	} {
+		*field.value, err = ask(field.label)
+		if err != nil {
+			return err
 		}
-		if r.Method == "GET" && r.URL.Path == "/" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			io.WriteString(w, setupHTML)
-			return
-		}
-		if r.Method == "GET" && r.URL.Path == "/setup-health" {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		if r.Method == "GET" && r.URL.Path == "/setup.js" {
-			w.Header().Set("Content-Type", "text/javascript")
-			io.WriteString(w, setupJS)
-			return
-		}
-		var s setupInput
-		if r.Method != "POST" || (r.URL.Path != "/setup" && r.URL.Path != "/prepare" && r.URL.Path != "/retry") || r.Header.Get("Origin") != "http://"+host || r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&s) != nil || subtle.ConstantTimeCompare([]byte(s.Code), []byte(code)) != 1 {
-			http.Error(w, "Periksa kode pemasangan di terminal VPS.", 403)
-			return
-		}
-		if !mu.TryLock() {
-			http.Error(w, "Setup sedang diproses.", 409)
-			return
-		}
-		defer mu.Unlock()
-		select {
-		case <-done:
-			http.NotFound(w, r)
-			return
-		default:
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-		defer cancel()
-		if r.URL.Path == "/retry" {
-			if _, e := os.Stat(filepath.Join(dir, ".env")); e != nil {
-				http.Error(w, "Simpan konfigurasi database terlebih dahulu.", 422)
-				return
-			}
-			if _, e := os.Stat(filepath.Join(dir, "configured")); !os.IsNotExist(e) {
-				http.NotFound(w, r)
-				return
-			}
-			if e := requestActivation(dir); e != nil {
-				http.Error(w, "Aktivasi tidak dapat dijadwalkan.", 500)
-				return
-			}
-			io.WriteString(w, "Aktivasi dijadwalkan. Periksa kembali dashboard ZetaCloud.")
-			return
-		}
-		if _, e := os.Lstat(filepath.Join(dir, ".env")); !os.IsNotExist(e) {
-			http.Error(w, "Setup sudah disimpan. Cek status aktivasi di VPS.", 409)
-			return
-		}
-		if r.URL.Path == "/prepare" {
-			if s.Project == "" && s.Public == "" && s.Storage == "" {
-				if _, e := setupDraft(dir, code, nil); e != nil {
-					http.Error(w, "Isi data Supabase terlebih dahulu.", 422)
-					return
-				}
-			} else {
-				e := s.keys()
-				if e == nil {
-					e = verifyKeys(ctx, s)
-				}
-				if e != nil {
-					http.Error(w, e.Error(), 422)
-					return
-				}
-				if _, e = setupDraft(dir, code, &s); e != nil {
-					http.Error(w, "Gagal menyimpan konfigurasi.", 500)
-					return
-				}
-			}
-			io.WriteString(w, "Supabase tersimpan. Database dapat dikonfigurasi sekarang atau nanti.")
-			return
-		}
-		if s.Project == "" && s.Public == "" && s.Storage == "" {
-			d, e := setupDraft(dir, code, nil)
-			if e != nil {
-				http.Error(w, "Isi data Supabase terlebih dahulu.", 422)
-				return
-			}
-			s.Project, s.Public, s.Storage = d.Project, d.Public, d.Storage
-		}
-		user, e := s.database()
-		if e == nil {
-			e = verify(ctx, s, user)
-		}
-		if e != nil {
-			http.Error(w, e.Error(), 422)
-			return
-		}
-		if saveSetup(dir, s, user) != nil {
-			http.Error(w, "Konfigurasi tidak dapat dibuat atau sudah tersedia.", 409)
-			return
-		}
-		if _, e := os.Stat(filepath.Join(dir, "setup.code")); e == nil {
-			if e = requestActivation(dir); e != nil {
-				http.Error(w, "Konfigurasi tersimpan. Klik Coba aktivasi lagi.", 500)
-				return
-			}
-		} else {
-			close(done)
-		}
-		io.WriteString(w, "Konfigurasi tersimpan. Aktivasi dan migrasi berjalan otomatis. Buka http://127.0.0.1:8080 setelah layanan siap.")
-	})
+	}
+	if s.Password == s.Public || (s.Storage != "" && s.Password == s.Storage) {
+		return errors.New("Gunakan sandi PostgreSQL, bukan API key.")
+	}
+	user, err := s.database()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	if err = verify(ctx, s, user); err != nil {
+		return err
+	}
+	if saveSetup(dir, s, user) != nil {
+		return errors.New("Gagal membuat .env. Konfigurasi lama tidak ditimpa.")
+	}
+	return nil
 }
-func requestActivation(dir string) error {
-	f, e := os.OpenFile(filepath.Join(dir, "activate.request"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if os.IsExist(e) {
-		return nil
-	}
-	if e != nil {
-		return e
-	}
-	return f.Close()
-}
-
-func runSetup(persistent bool) error {
-	const dir = "/etc/zetacloud"
-	for _, name := range []string{".env", "runtime.env"} {
-		if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
-			return invalid
-		}
-	}
-	const host = "127.0.0.1:8787"
-	ln, e := net.Listen("tcp", host)
-	if e != nil {
-		return e
-	}
-	key := make([]byte, 32)
-	rand.Read(key)
-	code := hex.EncodeToString(key)
-	done := make(chan struct{})
-	srv := http.Server{Handler: setupHandler(host, code, dir, verifySetup, done), ReadTimeout: 10 * time.Second, WriteTimeout: 40 * time.Second, IdleTimeout: 15 * time.Second}
-	if persistent {
-		raw, e := os.ReadFile(filepath.Join(dir, "setup.code"))
-		if e != nil {
-			return e
-		}
-		code = strings.TrimSpace(string(raw))
-		if b, e := hex.DecodeString(code); e != nil || len(b) != 32 {
-			return invalid
-		}
-		srv.Handler = setupHandler(host, code, dir, verifySetup, done)
-		return srv.Serve(ln)
-	}
-	tty, e := os.OpenFile("/dev/tty", os.O_WRONLY, 0)
-	if e != nil {
-		return e
-	}
-	defer tty.Close()
-	fmt.Fprintf(tty, "First-Time Setup • 15 menit\nDi komputer Anda: ssh -N -L 8787:127.0.0.1:8787 USER@IP_VPS\nBuka http://%s/ • Kode sekali pakai: %s\n", host, code)
-	result := make(chan error, 1)
-	go func() { result <- srv.Serve(ln) }()
-	select {
-	case <-done:
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		return srv.Shutdown(ctx)
-	case <-time.After(15 * time.Minute):
-		srv.Close()
-		return invalid
-	case e := <-result:
-		return e
-	}
-}
-
-const setupJS = `
-const form = document.querySelector('form'), message = document.querySelector('output');
-const keys = document.querySelector('#keys'), database = document.querySelector('#database');
-const ready = document.querySelector('#ready');
-form.onsubmit = async event => {
- event.preventDefault();
- const button = event.submitter;
- button.disabled = true;
- message.textContent = 'Memeriksa koneksi…';
- const action = button.value;
- const prepare = action === 'prepare';
- try {
-  const data = Object.fromEntries(new FormData(form));
-  const res = await fetch(prepare ? '/prepare' : action === 'retry' ? '/retry' : '/setup',{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
-  });
-  message.textContent = await res.text();
-  if(res.ok && prepare) {
-   keys.querySelectorAll('input').forEach(field => field.value = '');
-   keys.disabled = true; keys.hidden = true;
-   database.disabled = false; database.hidden = false;
-  } else if(res.ok) {
-   keys.hidden = true; database.hidden = true; ready.hidden = false;
-  }
- } catch {message.textContent = 'Dashboard tidak dapat dijangkau. Periksa tunnel SSH.'}
- button.disabled = false;
-};
-document.querySelector('#pause').onclick = () => {
- keys.hidden = false; keys.disabled = false;
- database.hidden = true; database.disabled = true;
- message.textContent = 'Database dilewati. Kembali ke sini untuk melanjutkan.';
-};`

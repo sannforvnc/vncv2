@@ -22,7 +22,13 @@
 
 # Kontrol dan batas pengujian
 
-Wizard terpisah dari listener API: 127.0.0.1:8787 lewat tunnel SSH, Host dan Origin tetap, kode acak sekali pakai ke /dev/tty, 15 menit. Gunakan terminal privat tanpa perekaman. Tidak ada jalur setup publik. Root 0600 melindungi sandi PG dan kunci induk. Secret Storage disegel dengan AES-GCM terikat URL proyek; master key berada di file yang sama sehingga lindungi seluruh konfigurasi seperti brankas. Kunci publishable/anon memang dibaca klien.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:41364321e9f2af9bfacdc2c48ebb7f5e70d7f556089daea529cf996f49fe42e1 -->
+
+Bootstrap hanya melalui terminal root dengan input tersembunyi. CA publik Supabase Root 2021 dari https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt digunakan untuk verifikasi PostgreSQL saja. Perbarui CA sebelum April 2031. Base64 bukan enkripsi. Jaga kedua lokasi konfigurasi root 0600.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

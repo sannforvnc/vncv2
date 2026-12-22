@@ -6,7 +6,13 @@
 
 # Gerbang rilis ZetaCloud
 
-- [ ] Uji wizard via tunnel pada VPS baru dengan Supabase hosted, verifikasi pemilik, akses admin, mode file, penolakan setup ulang, dan pemulihan konfigurasi asli. Tes mock dan runner staging tidak menggantikan langkah ini.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ed79ab9d0baf0a1876bd6a0c8137cd948d55e49f6aa82e5039f2a99fe400d199 -->
+
+- [ ] Uji installer terminal pada VPS baru dengan Supabase hosted, verifikasi pemilik, akses admin, mode file, penolakan setup ulang, dan pemulihan konfigurasi asli. Tes mock dan runner staging tidak menggantikan langkah ini.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

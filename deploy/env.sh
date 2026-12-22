@@ -26,7 +26,7 @@ load_config(){
  : "${PGHOST:?}" "${PGUSER:?}" "${PGDATABASE:?}" "${MASTER_KEY_BASE64:?}"
  [[ $PGDATABASE =~ ^[a-zA-Z0-9_-]+$ && $MASTER_KEY_BASE64 =~ ^[A-Za-z0-9+/]{43}=$ && ${ZETA_EMULATOR_ENABLED:-0} == 0 ]] || return 1
  if [[ $PGHOST != /var/run/postgresql && $PGHOST != 127.0.0.1 ]]; then
-  [[ ${PGSSLMODE:-} == verify-full && ${PGSSLROOTCERT:-} == /etc/ssl/certs/ca-certificates.crt && ${ZETA_REQUIRE_AUTH:-} == 1 ]] || return 1
+  [[ ${PGSSLMODE:-} == verify-full && ( ${PGSSLROOTCERT:-} == /etc/ssl/certs/ca-certificates.crt || ${PGSSLROOTCERT:-} == /opt/zetacloud/supabase-root-2021.crt ) && ${ZETA_REQUIRE_AUTH:-} == 1 ]] || return 1
  fi
  if [[ ${ZETA_REQUIRE_AUTH:-} == 1 ]]; then
   [[ ${SUPABASE_URL:-} =~ ^https://[a-z0-9.-]+$ && ( ${SUPABASE_PUBLISHABLE_KEY:-} == sb_publishable_* || ${SUPABASE_PUBLISHABLE_KEY:-} == eyJ*.*.* ) ]] || return 1

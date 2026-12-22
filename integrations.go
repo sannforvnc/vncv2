@@ -122,6 +122,12 @@ func configure(r *http.Request, u user) error {
 	if u.Role != "superadmin" || read(r, &c) != nil || c.Key == "" {
 		return invalid
 	}
+	return configureService(ctx, u, c)
+}
+func configureService(ctx context.Context, u user, c config) error {
+	if u.Role != "superadmin" || c.Key == "" {
+		return invalid
+	}
 	_, e := vault()
 	if e != nil {
 		return e

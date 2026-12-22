@@ -18,11 +18,23 @@
 
 # Deployment privat
 
-Untuk instalasi baru tanpa PostgreSQL, lanjutkan melalui dashboard setup privat sesuai INSTALLATION.md. Integrasi operasional opsional setelah aktivasi.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7dde160190c6464c705f6af713a79d4b956c57e68ac2767d4ff1f4b5d605229d -->
+
+Instalasi baru membutuhkan PostgreSQL. Ikuti INSTALLATION.md untuk konfigurasi terminal dan pengujian domain.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-Pada VPS baru tanpa konfigurasi, installer menjalankan wizard lokal sekali lewat tunnel SSH. Setelah validasi Supabase, installer menghubungkan .env privat ke runtime.env, memigrasi skema lalu memberi peran pemilik. Gunakan mode staging selama DNS/TLS belum lulus. Lihat INSTALLATION.md.
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:396a424016d3f852801534c1ad09382d86187e42107b11bd2662489288bac922 -->
+
+Installer terminal → /opt/zetacloud/.env (root 0600) → migrasi → systemd API/worker. Caddy meneruskan enam host HTTPS termasuk WebSocket ke 127.0.0.1:8080. Konfigurasi lama dipertahankan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

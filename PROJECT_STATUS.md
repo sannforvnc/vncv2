@@ -96,7 +96,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:90a0e42332eff5b8490e316d80dc05d18d4d84a55af30a0c252941a7a1061cdc -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5e26944033711f987574c56c4cd84db88b77e9e3ef1781dc1c19751ac8b13954 -->
+
 # ZetaCloud — kontrol rilis
+
+B29 (P1 setup.go, installer.go, deploy/, install.sh): CA sistem menolak TLS pooler. FIXING: CA Supabase khusus lulus TLS 1.3. Bootstrap terminal menggantikan seluruh alur web terdahulu. PASSED lokal: go vet, build Go/React, terminal PTY, scripts/test-db.sh dengan race, HTTPS lokal enam host dan WSS fixture. DNS A sesuai. FAILED HTTPS publik sebelum deploy. Berikutnya: CI Ubuntu scripts/test-host.sh, verifikasi akses hosted dan firewall VPS.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 B28 (P2 installer, update.sh): unduhan hanya menjalankan installer dan gagal saat revisi lama terpasang; argumen --update sekarang diteruskan ke pemeriksaan kompatibilitas dan update. Instalasi yang belum selesai tidak lagi memanggil health check database pada revisi sama. Uji upgrade Ubuntu dan preservasi sedang diperiksa melalui workflow installer.
 

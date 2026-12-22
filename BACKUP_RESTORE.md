@@ -18,7 +18,13 @@
 
 # Pemulihan
 
-Pada instalasi wizard, /etc/zetacloud/.env dan runtime.env menunjuk inode yang sama. Simpan salinan terenkripsi runtime.env, backup.key dan penanda owner-initialized, configured serta public (jika ada) secara privat di luar VPS. Jangan membuat kunci baru saat pemulihan. Pulihkan identitas Supabase sebelum dump zeta. Jangan menyalin konfigurasi ke Git.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fceb418ad36ee116c1f05ed2a1e3fc117ac3f1d374cb5538f3c221de9c31696c -->
+
+Pulihkan juga /opt/zetacloud/.env dari runtime.env dengan izin root 0600. Simpan salinan terenkripsi runtime.env, backup.key dan penanda owner-initialized, configured serta public (jika ada) secara privat di luar VPS. Jangan membuat kunci baru saat pemulihan. Pulihkan identitas Supabase sebelum dump zeta. Jangan menyalin konfigurasi ke Git.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

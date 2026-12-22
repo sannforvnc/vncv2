@@ -6,6 +6,5 @@
 !package*.json
 !src/
 !index.html
-!setup.html
 !tsconfig.json
 !vite.config.js
