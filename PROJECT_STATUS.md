@@ -80,7 +80,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:3c6328dc4dc8cc97648b68d9d0a00d4e8f300dfecd601953783e442861d07fd2 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a217bc1afee35e5ea044a24f352e046d4de0dfe6e97a8972a0b8b297d8c22fe8 -->
+
 # ZetaCloud — kontrol rilis
+
+B27 (P1 deploy/Buildfile.dockerignore): Build Docker mengabaikan setup.html sehingga installer unduh gagal pada runner 24.04 (50944104148). FIXING: tambahkan hanya aset wizard ke daftar input, tanpa membuka akses berkas konfigurasi. Uji regresi scripts/test-host.sh melalui workflow installer.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Setup pemilik · IN_PROGRESS
 
