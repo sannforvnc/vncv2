@@ -5,7 +5,7 @@ umask 077
 [[ $EUID == 0 ]] || { echo 'Jalankan sudo bash install.sh' >&2; exit 1; }
 [[ $# == 0 || ( $# == 1 && $1 == --update ) ]] || { echo 'Gunakan install.sh [--update]' >&2; exit 1; }
 echo 'ZetaCloud · kandidat pengujian · belum untuk transaksi produksi'
-export ZETA_REVISION=dd61e5cd6e77815d178c55ffb183902c79313700
+export ZETA_REVISION=8689edf189112d93426091a0e9554dc0cfc210f7
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "https://raw.githubusercontent.com/sannforvnc/vncv2/$ZETA_REVISION/install.sh" -o "$tmp/install.sh"
