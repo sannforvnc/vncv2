@@ -31,6 +31,7 @@ jobs:
           sudo pg_ctlcluster 16 main start
           sudo -u postgres createuser --createdb "$(id -un)"
       - run: shellcheck -x ./*.sh scripts/*.sh deploy/*.sh
+      - run: bash scripts/test-installer-lock.sh
       - run: scripts/package.sh
       - run: scripts/test-package.sh
       - run: scripts/test-install.sh

@@ -104,7 +104,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:824979c6f85ed59f5cea48ed578f52b2991c6d49c0a3ce91f1939f0d5493c150 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9de6781ccc10233e748dc24dccfc4222b30578e9d4a9f53b74443bae9cc633f8 -->
+
 # ZetaCloud — kontrol rilis
+
+B31 (P2 installer/update): jika instalasi terputus, perolehan kunci dapat gagal sebelum pesan preflight sehingga alasan tidak terlihat. Installer kini menjelaskan bila kunci dipakai dan update melaporkan migrasi lama hilang atau berbeda. Tes lock memakai proses terpisah; status VPS pelanggan masih menunggu diagnosis.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 B30 (P1 installer, PASSED lokal): auth.users dan zeta.profiles memiliki kolom role. Lookup installer memakai p.role; kegagalan kueri dibedakan dari akun tidak ditemukan. Uji PostgreSQL dengan race mencakup akun belum terverifikasi, superadmin terverifikasi, pelanggan, dan email kosong. Pemulihan VPS: jalankan ulang installer dengan konfigurasi tersimpan.
 

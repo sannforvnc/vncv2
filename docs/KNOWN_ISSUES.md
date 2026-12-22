@@ -56,7 +56,15 @@
 
 B29: CA Ubuntu menolak rantai pooler Supabase. CA khusus berhasil memverifikasi host. HTTPS publik belum lulus sebelum deployment.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c825742943e0eede32b58425e470dfc079a74adc857a380a8d1fe320722c1c2f -->
+
 B30: jika installer lama berhenti pada lookup pemilik setelah COMMIT, unduh ulang installer dari main. Konfigurasi dan bootstrap pemilik yang telah selesai dipakai kembali.
+
+B31: error Bootstrap failed: install (line 58) dapat berasal dari lebih dari satu tahap. Periksa pesan update terbaru dan proses pemegang lock sebelum mencoba kembali.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

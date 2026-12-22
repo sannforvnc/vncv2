@@ -69,8 +69,8 @@ conf=/etc/zetacloud
 stage=preflight
 old=
 switched=0
-exec 9>/run/zetacloud.install.lock
-flock -w 60 9
+source deploy/install-lock.sh
+acquire_install_lock /run/zetacloud.install.lock 60
 log=/var/log/zetacloud-install.log
 step(){ stage=$1; echo "$(date -u +%FT%TZ) $stage" | tee -a "$log"; }
 failure(){

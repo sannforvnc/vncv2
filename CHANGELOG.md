@@ -92,7 +92,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:af1b9a2bfc45ee306111a80bf859f7c83cf1c6f79e66b9be75a0fa51e3eba8d4 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7103b09207b45cbe1779d830693dfcee34588ede23aea82f7cdfae10d7dc33d0 -->
+
 # Perubahan belum dirilis
+
+- Tampilkan alasan ketika update terhenti karena kunci instalasi atau pemeriksaan migrasi; konfigurasi tetap dipertahankan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Perbaiki lookup superadmin selama setup integrasi agar installer dapat dilanjutkan setelah bootstrap.
 
