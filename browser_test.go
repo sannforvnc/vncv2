@@ -146,6 +146,10 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 	} else {
 		click("Admin Control Center")
 		wait("Tambah produk")
+		click("Integrasi")
+		wait("Checkout sandbox baru")
+		click("Uji koneksi")
+		wait("Uji koneksi berhasil")
 		click("J2ME · Game Library")
 		wait("Unggah game atau versi baru")
 		click("Provider")

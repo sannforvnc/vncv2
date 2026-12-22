@@ -40,6 +40,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:e3ea70304b67b0361dfcbcf7ea17d9b046a21b0ca1447f5b23520ce7672c24fd -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1b6fd58e06a12ea485a3238ad1b4a1bf6e674f8d4b85f397c1e9cba886eaf153 -->
+
 # Skema PostgreSQL
 
 Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memakai satu transaksi, advisory lock, dan zeta.schema_versions berisi SHA-256. Versi terdahulu tidak boleh diedit. Tiap migrasi harus bernama tiga digit dengan baris begin; dan commit; sendiri. Jangan jalankan SQL individual setelah memakai runner.
@@ -65,6 +69,10 @@ Gunakan scripts/migrate.sh dari akar checkout untuk instalasi baru. Runner memak
 Skema lama tanpa schema_versions: simpan backup. Cocokkan skema dan riwayat SQL di salinan, jalankan hanya file yang belum diterapkan memakai psql -X -v ON_ERROR_STOP=1 -f migrations/NNN.sql. Runner tidak mengadopsi skema lama otomatis. Jangan mengulang 002.
 
 Kunci unik: satu invoice dan subscription per order, satu peristiwa per ID gateway, satu mutasi per jenis per order. RLS tanpa kebijakan akses klien langsung. Pemilik skema menjalankan backend dan bertanggung jawab atas penyaringan owner_id.
+
+016: integration_controls (RLS) menyimpan jeda Fintar/SMTP2GO terpisah dari versi kredensial agar rotasi tidak mengaktifkan kembali layanan yang dijeda.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -1,0 +1,18 @@
+FROM node:24-bookworm-slim AS web
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY src src
+COPY index.html tsconfig.json vite.config.js ./
+RUN npm run lint && npm run build
+
+FROM golang:1.26.12-bookworm AS api
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
+COPY *.go ./
+RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -o /zetacloud .
+
+FROM scratch
+COPY --from=api /zetacloud /zetacloud
+COPY --from=web /app/dist /dist

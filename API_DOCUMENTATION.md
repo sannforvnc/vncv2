@@ -40,6 +40,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:dc7db77ae27d533b42af5b20fdec8ee7c6b0742667c91ec29b35947195999b6c -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9d9256f1db5e6405cec00f42e48410f3acbfdf6aa89989ccae35a013489c2f8a -->
+
 # REST /api
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
@@ -83,6 +87,10 @@ GET admin/capacity: DigitalOcean trial capacity and active holds. Superadmin POS
 GET admin/costs returns transaction economics, reviewed net and margin or null. POST admin/costs (superadmin only) expects order, status, version (0 initially), gateway, operations, tax, extra, recovered. IDR integers. Only refunded orders can recover provider cost. Refund requires renewed confirmation.
 
 POST terminal {order} with authenticated owner returns an ephemeral ticket valid up to 20 seconds. GET console is an HTTPS WebSocket upgrade, same origin. First text frame carries ticket and password. Server sends ready, then binary terminal data; client sends binary input and resize JSON with rows and cols. Never log frames. No live provisioning workflow yet.
+
+POST /api/admin/integration (superadmin): service Fintar atau SMTP2GO, version integer aktif, action pause/resume/test. Jeda hanya berlaku pada checkout baru atau pengiriman reguler. Uji SMTP2GO masuk antrean kandidat dan membuat versi baru bila diterima. GET /api/admin/settings menampilkan latest dan paused tanpa kunci.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

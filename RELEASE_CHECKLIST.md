@@ -1,0 +1,16 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+# Gerbang rilis ZetaCloud
+
+Jangan menerbitkan v1.0.0 sampai bukti tersedia untuk commit yang sama. Periksa PROJECT_STATUS.md dan simpan ID workflow, host, waktu, versi dan hasil sebelum mencentang.
+
+- [ ] CI, lint, unit, race, integrasi DB, migrasi, dependency dan secret scan.
+- [ ] Browser pelanggan/admin, akses antar peran, pembayaran idempoten, refund dan audit.
+- [ ] Install dari GitHub di Ubuntu 22.04 dan 24.04 bersih; ulang install, update, rollback dan reboot.
+- [ ] DNS, TLS, proxy, callback OAuth, origin dan cookie pada enam domain.
+- [ ] Supabase hosted: Auth, OAuth, MFA, RLS, Storage, cadangan dan pemulihan.
+- [ ] Fintar sandbox resmi dan SMTP2GO ke kotak uji. Verifikasi rekonsiliasi dan penanganan kegagalan.
+- [ ] Provisioning, kuota, pencabutan, SSH, hosting dan lisensi melalui kanal berizin.
+- [ ] J2ME: antivirus, batas container, jaringan publik berizin, sentuhan fisik, RMS dan restore.
+- [ ] Uji beban layanan, monitoring, insiden, audit keamanan dan izin operasional.
+- [ ] Tinjau checksum paket, dokumentasi operator dan data rahasia sebelum tag stabil.

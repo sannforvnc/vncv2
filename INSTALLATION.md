@@ -20,6 +20,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:886f60393019999ad40004e334de7ad35287d858c7c35678e8228b10e1358caf -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:76f06c09503d654845c4bba5bc3392394923d3cb68f0fea1d1dc4fe8e514eb86 -->
+
 # Instalasi sandbox dari checkout
 
 Prasyarat: pengguna non-root terpisah, Go 1.26.12, Node 24 dengan npm, PostgreSQL CLI kompatibel, Bash, flock, GnuPG, dan Caddy untuk uji proxy. Siapkan variabel di ENVIRONMENT_VARIABLES.md melalui secret manager. Gunakan database Supabase baru dan kredensial khusus. Jangan pakai data produksi.
@@ -57,6 +61,18 @@ Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZE
 Hentikan sesi sebelum migrasi. Bangun ulang kedua image dari checkout memakai scripts/build-emulator.sh. Siapkan bucket Supabase Storage privat j2me, tanpa akses anon atau pelanggan. Sediakan J2ME_STORAGE_KEY hanya di proses API dari secret store, J2ME_CLAMD_SOCKET ke socket Unix clamd dengan signature terkini dan pemindaian arsip, J2ME_EGRESS_ALLOW berupa daftar nama DNS:port huruf kecil dipisah spasi, hanya layanan game yang diizinkan. Kosong berarti offline. Jangan tambahkan ini ke konfigurasi installer systemd staging. Uji cgroup dan pembatasan host dahulu.
 
 Superadmin → Game Library: unggah paket legal, isi profil dengan subset tujuan tersebut, periksa hasil, tinjau dengan catatan, lalu publikasikan. Pakai Nonaktifkan segera untuk mencabut versi. Startup Java dan RFB saja tidak membuktikan kompatibilitas game. Uji tujuan milik sendiri, penyimpanan privat dan isolasi pada host khusus sebelum penggunaan lain.
+
+## Bootstrap GitHub dari direktori privat kosong
+
+Jalur staging (Ubuntu 22.04/24.04 x86_64, systemd, 2 GB RAM, 8 GiB kosong, Docker). Ambil SHA 40 digit dari push yang telah ditinjau dan lulus CI. Pastikan direktori unduhan hanya bisa ditulis administrator. Jalankan:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/sannforvnc/vncv2/${REV:?set REV}/install.sh" -o install.sh && sudo ZETA_REVISION="$REV" bash install.sh
+```
+
+Skrip mengambil commit yang sama, membandingkan installer, membangun React dan Go dalam Docker, lalu menjalankan instalasi systemd. Tanpa ZETA_REVISION target adalah main, belum tersedia. Konfigurasi pertama: runtime.env root 0600 atau masukkan tujuh nilai saat diminta (termasuk port 5432 dan database postgres bila sesuai). Interaktif menghasilkan master key baru untuk database **baru**; saat memulihkan gunakan ZETA_CONFIG absolut dengan kunci asli. Simpan salinan rahasia terenkripsi di luar host. Tidak ada akses Docker untuk layanan aplikasi. Untuk pembaruan gunakan update.sh paket tervalidasi. Mode publik tetap memerlukan prosedur DNS, firewall dan TLS di atas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

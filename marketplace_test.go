@@ -234,6 +234,15 @@ func TestMarketplace(t *testing.T) {
 	input := M{"id": id, "product": product, "version": 1, "coupon": "SALE", "name": "Sandbox", "price": 1}
 	call(buyer, "checkout", input, 422)
 	delete(input, "price")
+	ctl := M{"service": "Fintar", "version": 1, "action": "pause"}
+	call(buyer, "admin/integration", ctl, 403)
+	call(owner, "admin/integration", ctl, 200)
+	call(buyer, "checkout", input, 422)
+	ctl["action"] = "test"
+	call(owner, "admin/integration", ctl, 200)
+	call(buyer, "checkout", input, 422)
+	ctl["action"] = "resume"
+	call(owner, "admin/integration", ctl, 200)
 	call(buyer, "checkout", input, 200)
 	call(buyer, "checkout", input, 200)
 	input["id"] = "30000000-0000-4000-8000-000000000002"
@@ -330,6 +339,16 @@ func TestMarketplace(t *testing.T) {
 	}
 	call(buyer, "tickets", M{"body": "Second"}, 200)
 	call(owner, "admin/tickets", M{"ticket": 2, "body": "Second reply"}, 200)
+	smtpCtl := M{"service": "SMTP2GO", "action": "pause", "version": 1}
+	call(owner, "admin/integration", smtpCtl, 200)
+	if e = processEmail(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if e = db.QueryRow(ctx, "select exists(select from email_queue where not testing and state='queued' and attempts=0)").Scan(&ok); e != nil || !ok {
+		t.Fatal("pause must preserve queue", e)
+	}
+	smtpCtl["action"] = "resume"
+	call(owner, "admin/integration", smtpCtl, 200)
 	if e = processEmail(ctx); e != nil {
 		t.Fatal(e)
 	}

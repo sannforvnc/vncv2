@@ -12,6 +12,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:7865de73d4883031d378a125a625cc9135e85dfb7e5f055bf2987fba124dc1a4 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c78c03466c65acae91da6cb222a7e263a7bff730f0988b3e29a59174b47a3797 -->
+
 # Kontrol dan batas pengujian
 
 Backend menghubungi Supabase Auth untuk setiap permintaan privat dan memeriksa email terkonfirmasi. Peran berasal dari profiles. RLS menolak akses langsung klien; backend sebagai pemilik skema wajib memfilter pemilik. Otorisasi menggunakan bearer, tanpa cookie sesi bersama. Hanya gunakan origin tepercaya dengan HTTPS. Caddy menolak framing dan MIME sniffing.
@@ -25,6 +29,10 @@ Supabase TOTP: formulir pendaftaran QR dan tantangan SDK. API memeriksa AAL2 set
 Konsol mensyaratkan HTTPS melalui proxy tepercaya, asal sama, tiket sekali pakai dan kunci host SSH tersemat. Target IPv4 port 22 berasal dari vps_instances, bukan parameter pengguna. Hanya langganan VPS aktif yang dibayar dalam mode live dan berstatus running memenuhi syarat. Pemeriksaan ulang setiap lima detik, batas 15 menit. Password dipakai untuk autentikasi sesi saja. Sebelum rilis, validasi rantai penerbitan host key, isolasi jaringan keluar, pencabutan sesi Supabase dan pembatasan sesi. Jangan mengaktifkan pemetaan dari data tidak terverifikasi.
 
 Pustaka 015 dibatasi ke superadmin. Arsip diproses tanpa ekstraksi ke host, dengan batas format, ukuran, rasio, path dan jumlah berkas. Scanner dan startup tidak membuktikan game aman. Gunakan host Docker terpisah, penyimpanan privat, resolver tepercaya dan firewall keluar independen. Hanya daftarkan layanan game khusus yang dikuasai atau diotorisasi; jangan izinkan proxy, CDN bersama atau domain internal. Broker memeriksa nama dan IP tetapi tidak memeriksa isi TLS. Pengujian AppArmor, kuota volume dan konektivitas publik masih wajib.
+
+Installer GitHub memerlukan revisi yang dipercaya operator, direktori privat dan host khusus. Perbandingan install.sh mendeteksi perubahan skrip antar revisi, bukan tanda tangan rilis. Hanya jalankan build sumber tepercaya. Bootstrap tidak mengaktifkan transaksi nyata. Jeda checkout bukan pencabutan kunci: rekonsiliasi dan callback tetap memverifikasi transaksi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

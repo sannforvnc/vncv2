@@ -28,6 +28,10 @@ func checkout(r *http.Request, u user) (any, error) {
 	if read(r, &input) != nil || strings.TrimSpace(input.Name) == "" || len(input.Name) > 120 || len(input.ID) != 36 {
 		return nil, invalid
 	}
+	var paused bool
+	if db.QueryRow(ctx, "select paused from integration_controls where service='Fintar'").Scan(&paused) != nil || paused {
+		return nil, invalid
+	}
 	conf, e := current(ctx, "Fintar")
 	if e != nil || !strings.HasPrefix(conf.Key, "ft_test_") {
 		return nil, invalid

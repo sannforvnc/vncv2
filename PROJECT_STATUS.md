@@ -68,6 +68,10 @@
 
 <!-- coderabbit-ai-generated-section:v1:908090426730e1fd7bea6e1a5589b92256948226277697090512ee2dfd388845 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fb8d15b7b6b5f997e51b618869f759a4c6a7397e8996fc0a970a398d9cdc8daa -->
+
 # ZetaCloud — kontrol rilis
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
@@ -153,6 +157,16 @@ GitHub 48e889e: CI, security dan paket PASSED. B21 PASSED tahap dependensi Ubunt
 - emulator/net, scripts/build-emulator.sh, egress.go, emulator.go dan src/Player.tsx: HTTP/HTTPS/TCP lewat broker, izin per versi, diagnostik koneksi, tata letak per game. B24 (P1 Connector.java upstream): implementasi jaringan belum tersedia. Adapter Online.java diuji lewat Probe.java. PASSED hanya untuk tiga listener lokal milik pengujian dengan pemetaan DNS tiruan dan CA pengujian.
 - PASSED lokal: build, lint, vet, ShellCheck, actionlint, npm audit dan govulncheck; migrasi PostgreSQL 18.7 dan restore skema (29 produk). ZETA_FIXED_PROBE=1 ZETA_TOUCH=1 ZETA_BROWSER=1 GOFLAGS=-race scripts/test-session.sh: parser Docker, JAR/JAD/ZIP, karantina, larangan unggah, persetujuan, publish, noVNC Chromium 390×844, pencabutan sesi dan penolakan mulai ulang. Storage, identitas, AV dan pemeriksaan startup ditiru pada probe ini. egress_test.go menguji izin dan batas aliran.
 - BLOCKED: internet publik ke endpoint milik sendiri, Supabase Storage privat, clamd aktual, Android/iOS fisik. NOT_STARTED: kuota disk RMS per tenant dan pemulihan otomatis objek, AppArmor terverifikasi, metrik resource per instance, delegasi izin admin granular. Uji sesi penuh dengan cgroup di CI lalu uji pada host privat sebelum menerima arsip eksternal. Belum siap rilis.
+
+## 016 · Installer dan kontrol integrasi — IN_PROGRESS
+
+- install.sh, deploy/Buildfile, scripts/test-host.sh: build dari GitHub jika belum ada bundle. CI push mengunduh SHA sendiri di Ubuntu 22.04/24.04; pada pull request gunakan paket lokal. Verifikasi melalui job installer pada commit yang diuji.
+- migrations/016.sql, integrations.go, main.go, payment.go, mail.go dan src/Admin.tsx: superadmin dapat menjeda dan melanjutkan checkout Fintar sandbox atau pengiriman notifikasi SMTP, uji koneksi dengan kunci tersimpan. Pengujian HTTP menggunakan transport tiruan.
+- B25 (P2 install.sh): mode unduh sebelumnya gagal tanpa REVISION. Bootstrap git + Docker ditambahkan; ShellCheck SC2329 fungsi cleanup diperbaiki dengan memanggilnya eksplisit. Uji lokal: ShellCheck, vet, build, lint, migrasi, race, API dan browser Chromium PASSED. Uji beban ringan katalog: 100/100 HTTP 200, 8 pekerja lokal. Restore paket PostgreSQL terpisah PASSED. Lihat ADMIN_GUIDE.md dan RELEASE_CHECKLIST.md.
+- B23 PASSED di runner CI 50858202841 (301413b). Probe clamd lokal dengan satu signature uji PASSED. Definisi produksi dan perangkat fisik belum tersedia.
+- 22 Desember 2026: TestPublicRoutes FAILED. DNS website, API, login, console gagal. VNC gagal HTTPS, admin TLS valid tetapi health gagal. Selesaikan DNS dan konfigurasi host, uji OAuth, gateway, email, penyedia dan reboot. Gerbang fitur sebelumnya tetap terbuka.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

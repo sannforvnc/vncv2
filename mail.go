@@ -75,7 +75,7 @@ func processEmail(ctx context.Context) error {
 	var owner, to, body string
 	var candidate []byte
 	e = tx.QueryRow(ctx, `select q.id,q.owner_id,coalesce(p.contact,''),q.body,q.candidate from email_queue q join profiles p on q.owner_id=p.id
- where q.state='queued' and q.next_run<=now() order by q.next_run,q.id limit 1 for update of q skip locked`).Scan(&id, &owner, &to, &body, &candidate)
+ where q.state='queued' and (q.testing or (select not paused from integration_controls where service='SMTP2GO')) and q.next_run<=now() order by q.next_run,q.id limit 1 for update of q skip locked`).Scan(&id, &owner, &to, &body, &candidate)
 	if e == pgx.ErrNoRows {
 		return tx.Commit(ctx)
 	}

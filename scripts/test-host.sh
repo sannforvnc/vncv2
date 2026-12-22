@@ -26,7 +26,14 @@ MASTER_KEY_BASE64=$(openssl rand -base64 32)
 CFG
 sed 's/PGDATABASE=zeta_stage/PGDATABASE=zeta_restore/' runtime.env > restore.env
 sudo chown root:root runtime.env restore.env
-sudo bash install.sh
+if [[ ${GITHUB_EVENT_NAME:-} == push && $GITHUB_REPOSITORY == sannforvnc/vncv2 ]]; then
+ mkdir download
+ curl -fsSL --retry 3 "https://raw.githubusercontent.com/sannforvnc/vncv2/$GITHUB_SHA/install.sh" -o download/install.sh
+ cmp install.sh download/install.sh
+ sudo ZETA_REVISION="$GITHUB_SHA" ZETA_CONFIG="$tmp/runtime.env" bash download/install.sh
+else
+ sudo bash install.sh
+fi
 sudo bash install.sh
 sudo systemctl restart zetacloud-api zetacloud-worker
 sudo bash health-check.sh

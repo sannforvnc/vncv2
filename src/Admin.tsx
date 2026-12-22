@@ -63,9 +63,14 @@ export function Admin({
       D(tab === "coupon" || tab === "pricing" ? [] : await api("admin/" + tab));
       if (path)
         N(
-          path === "settings" && service === "SMTP2GO"
+          (path === "settings" && service === "SMTP2GO") ||
+            (path === "integration" &&
+              (payload as any).action === "test" &&
+              (payload as any).service === "SMTP2GO")
             ? "Email uji masuk antrean. Periksa status sebelum menggunakan layanan."
-            : "Tersimpan",
+            : path === "integration" && (payload as any).action === "test"
+              ? "Uji koneksi berhasil"
+              : "Tersimpan",
         );
     } catch (e) {
       N((e as Error).message);
@@ -463,7 +468,48 @@ export function Admin({
             key={row.service ? row.service + ":" + row.version : row.id || i}
             className="panel break-all"
           >
-            {tab === "commissions" ? (
+            {tab === "settings" && row.latest && row.paused != null ? (
+              <>
+                <strong>
+                  {row.service} · v{row.version}
+                </strong>
+                <p>
+                  {row.paused ? "Dijeda" : "Aktif"} ·{" "}
+                  {row.service === "Fintar"
+                    ? "Checkout sandbox baru"
+                    : "Pengiriman notifikasi"}
+                </p>
+                <small>
+                  Versi tersimpan{" "}
+                  {new Date(row.created).toLocaleString("id-ID")}
+                </small>
+                <div className="flex flex-wrap gap-2">
+                  {superadmin &&
+                    [row.paused ? "resume" : "pause", "test"].map((action) => (
+                      <button
+                        className="outline"
+                        disabled={busy}
+                        key={action}
+                        onClick={() =>
+                          load("integration", {
+                            service: row.service,
+                            version: row.version,
+                            action,
+                          })
+                        }
+                      >
+                        {action === "test"
+                          ? row.service === "SMTP2GO"
+                            ? "Kirim email uji"
+                            : "Uji koneksi"
+                          : row.paused
+                            ? "Lanjutkan"
+                            : "Jeda"}
+                      </button>
+                    ))}
+                </div>
+              </>
+            ) : tab === "commissions" ? (
               <>
                 <b>
                   {rp(row.amount)} · {row.state}

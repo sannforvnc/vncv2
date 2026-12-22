@@ -2,7 +2,67 @@
 set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")"
-[[ $EUID == 0 ]] || { echo 'Use sudo bash install.sh inside a verified release bundle'; exit 1; }
+[[ $EUID == 0 ]] || { echo 'Use sudo bash install.sh'; exit 1; }
+# A downloaded script builds from a matching Git revision. Never source
+# companion files from the download directory.
+if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
+ stage=preflight
+ trap 'echo "Bootstrap failed: $stage (line $LINENO)" >&2' ERR
+ source /etc/os-release
+ [[ $ID == ubuntu && ( $VERSION_ID == 22.04 || $VERSION_ID == 24.04 ) && $(uname -m) == x86_64 && -d /run/systemd/system ]]
+ [[ $(nproc) -ge 1 && $(df -Pk /var | awk 'END{print $4}') -ge 8388608 && $(awk '/MemTotal/{print $2}' /proc/meminfo) -ge 1900000 ]]
+ revision=${ZETA_REVISION:-main}
+ [[ $revision == main || $revision =~ ^[0-9a-f]{40}$ ]]
+ stage=dependencies
+ export DEBIAN_FRONTEND=noninteractive
+ apt-get update -q
+ apt-get install -qy git ca-certificates curl openssl iproute2
+ if ! command -v docker >/dev/null; then apt-get install -qy docker.io; fi
+ systemctl enable --now docker
+ docker info >/dev/null
+ stage=source
+ work=$(mktemp -d /var/tmp/zetacloud.XXXXXXXX)
+ cleanup(){
+  if [[ -n ${cid:-} ]]; then docker rm "$cid" >/dev/null; fi
+  rm -rf -- "$work"
+ }
+ trap cleanup EXIT
+ git init -q "$work/app"
+ git -C "$work/app" fetch -q --depth=1 https://github.com/sannforvnc/vncv2.git "$revision"
+ git -C "$work/app" checkout -q --detach FETCH_HEAD
+ cmp install.sh "$work/app/install.sh"
+ config=${ZETA_CONFIG:-$PWD/runtime.env}
+ [[ $config == /* ]]
+ cd "$work/app"
+ git rev-parse HEAD >REVISION
+ stage=build
+ docker build -q -f deploy/Buildfile . >"$work/image"
+ cid=$(docker create "$(cat "$work/image")" /zetacloud)
+ docker cp "$cid:/zetacloud" .
+ docker cp "$cid:/dist" .
+ if [[ ! -f /etc/zetacloud/runtime.env && ! -f $config ]]; then
+  stage=bootstrap
+  [[ -t 0 ]]
+  config=$work/bootstrap.env
+  for key in PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+   read -rsp "$key: " value
+   echo
+   [[ -n $value ]]
+   printf '%s=%s\n' "$key" "$value" >>"$config"
+  done
+  cat >>"$config" <<CFG
+PGSSLMODE=verify-full
+PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
+ZETA_REQUIRE_AUTH=1
+MASTER_KEY_BASE64=$(openssl rand -base64 32)
+CFG
+ fi
+ stage=install
+ ZETA_CONFIG=$config bash ./install.sh
+ trap - EXIT
+ cleanup
+ exit 0
+fi
 [[ -s REVISION && -x zetacloud && -s dist/index.html ]] || { echo 'Extract the verified linux-amd64 bundle first'; exit 1; }
 base=/opt/zetacloud
 conf=/etc/zetacloud
@@ -47,9 +107,16 @@ source deploy/env.sh
 if [[ ! -f $conf/runtime.env ]]; then
  input=${ZETA_CONFIG:-$PWD/runtime.env}
  load_config "$input"
- install -m600 "$input" "$conf/runtime.env"
+ # Persist first configuration only after remote connectivity checks.
+ pending=$input
 fi
-load_config "$conf/runtime.env"
+load_config "${pending:-$conf/runtime.env}"
+if [[ ${ZETA_REQUIRE_AUTH:-} == 1 ]]; then
+ step supabase-auth
+ printf 'header = "apikey: %s"\n' "$SUPABASE_PUBLISHABLE_KEY" |
+  curl --config - --fail --silent --show-error --max-time 10 "$SUPABASE_URL/auth/v1/settings" |
+  grep -Eq '"external"[[:space:]]*:'
+fi
 if [[ ! -e $BACKUP_KEY_FILE ]]; then openssl rand -base64 48 > "$BACKUP_KEY_FILE"; fi
 [[ -s $BACKUP_KEY_FILE ]]
 step dependencies
@@ -66,6 +133,7 @@ if [[ ! -x /usr/lib/postgresql/$((version/10000))/bin/pg_dump ]]; then
 fi
 source scripts/pg-client.sh
 select_pg_client
+if [[ -n ${pending:-} ]]; then install -m600 "$pending" "$conf/runtime.env"; fi
 schema=$(psql -XAt -v ON_ERROR_STOP=1 -c "select to_regnamespace('zeta') is not null")
 if [[ $schema == t ]]; then ./backup.sh; fi
 scripts/migrate.sh
@@ -110,6 +178,10 @@ if [[ $mode == public ]]; then
  ufw allow 443/tcp
  systemctl enable --now caddy
  systemctl reload caddy
+ for domain in zetacloud admin login console vnc api-zetav1; do
+  scripts/health-check.sh "https://$domain.zeetasi.cloud"
+  echo "https://$domain.zeetasi.cloud"
+ done
  touch "$conf/public"
  ./health-check.sh
 fi

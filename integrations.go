@@ -222,3 +222,44 @@ func syncAccount(ctx context.Context, service string) error {
 	}
 	return nil
 }
+
+// Pause new work only: previously issued invoices must still reconcile.
+func integrationControl(r *http.Request, u user) error {
+	ctx := r.Context()
+	var x struct {
+		Service, Action string
+		Version         int
+	}
+	if u.Role != "superadmin" || read(r, &x) != nil || x.Version < 1 || (x.Service != "Fintar" && x.Service != "SMTP2GO") {
+		return invalid
+	}
+	if x.Action == "test" {
+		c, e := current(ctx, x.Service)
+		if e != nil {
+			return e
+		}
+		if x.Service == "SMTP2GO" {
+			return stageEmail(ctx, u, c)
+		}
+		var result M
+		if request(ctx, payments, c.Key, "", nil, &result) != nil || result == nil {
+			return invalid
+		}
+	} else if x.Action != "pause" && x.Action != "resume" {
+		return invalid
+	}
+	tx, e := db.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	tag, e := tx.Exec(ctx, `update integration_controls set paused=case when $3='test' then paused else $3='pause' end,changed=now()
+ where service=$1 and $2=(select max(version) from settings where service=$1)`, x.Service, x.Version, x.Action)
+	if e != nil {
+		return e
+	}
+	if tag.RowsAffected() != 1 {
+		return invalid
+	}
+	return audit(ctx, tx, u, "integration."+x.Action, x)
+}

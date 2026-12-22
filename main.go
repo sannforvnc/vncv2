@@ -226,7 +226,10 @@ func private(r *http.Request, u user) (any, error) {
 	case "GET /api/admin/logs":
 		return rows(ctx, "select * from audit_logs order by id desc limit 100")
 	case "GET /api/admin/settings":
-		return rows(ctx, "select service,version,created from settings order by created desc")
+		return rows(ctx, `select s.service,s.version,s.created,c.paused,s.version=max(s.version) over(partition by s.service) latest
+ from settings s left join integration_controls c using(service) order by s.created desc`)
+	case "POST /api/admin/integration":
+		return nil, integrationControl(r, u)
 	case "POST /api/admin/sync":
 		var x struct{ Service string }
 		if u.Role != "superadmin" || read(r, &x) != nil {
