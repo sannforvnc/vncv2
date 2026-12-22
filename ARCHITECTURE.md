@@ -12,7 +12,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:b15a3503b62b68743e951e258e843f5599589aa5e3a4ddcb75728025957c73e6 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:409feb08e197b430a8e9b0f73ddb64d2acaf75a56aad59508a23fc35a5e7cabc -->
+
 # Arsitektur ZetaCloud
+
+Pada VPS baru tanpa konfigurasi, installer menjalankan wizard lokal sekali lewat tunnel SSH. Setelah validasi Supabase, installer menghubungkan .env privat ke runtime.env, memigrasi skema lalu memberi peran pemilik. Gunakan mode staging selama DNS/TLS belum lulus. Lihat INSTALLATION.md.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Satu proses Go melayani dist dan /api pada 127.0.0.1:8080. React memakai Supabase JS untuk sesi PKCE dan token bearer. Chi meneruskan permintaan ke main.go; identitas diverifikasi lewat Auth dan peran diambil dari profiles. pgxpool menggunakan search_path zeta,public. Halaman admin dimuat dalam dialog khusus peran; keenam host masih menuju SPA yang sama.
 

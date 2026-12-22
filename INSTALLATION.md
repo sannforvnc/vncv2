@@ -51,7 +51,13 @@ Untuk fixture tampilan dan transport HTTP/HTTPS/TCP lokal: ZETA_FIXED_PROBE=1 ZE
 
 1. Gunakan checkout tepercaya dan bersih pada builder Linux x86_64 dengan Go 1.26.12, Node 24 dan npm. Jalankan scripts/package.sh. Verifikasi SHA256SUMS melalui kanal tepercaya secara terpisah; checksum sendiri bukan bukti asal. Di direktori release jalankan `sha256sum -c SHA256SUMS`, lalu ekstrak tar.gz dalam direktori privat kosong. Installer root tidak dijalankan dari checkout mentah.
 2. Sediakan Ubuntu 22.04/24.04 khusus, systemd, minimal 1 GB RAM dan ruang bebas /opt 2 GiB, akses apt, PostgreSQL >=15, pg_dump dan pg_restore dengan versi mayor yang sama dengan server. Installer mencoba memasang client sesuai versi server, memakai repositori resmi PGDG dengan fingerprint terikat bila paket distro tidak tersedia. Gunakan database staging kosong dengan auth.users dan izin skema. Tidak memasang Supabase di VPS.
-3. Dari direktori ekstraksi, buat runtime.env milik root mode 0600 mengikuti ENVIRONMENT_VARIABLES.md. Setelah meninjau isi bundle jalankan `sudo bash install.sh`. Ini mode staging loopback. Konfigurasi pertama disimpan di /etc/zetacloud/runtime.env dan dipertahankan. Jalankan bootstrap-admin setelah login pertama dari sesi dengan variabel PG yang sama.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ebc8ccdee1ba530e245db4ed1d824ce323e98a1ea27885a8e97d0032e845c152 -->
+
+3. Dari direktori ekstraksi tepercaya jalankan `sudo bash install.sh`. Pada VPS baru tanpa konfigurasi, ikuti First-Time Setup di bawah. Mode privat adalah default.
+
+<!-- /coderabbit-ai-generated:v1 -->
 4. Untuk uji domain terkontrol, setelah DNS benar dan firewall SSH diamankan, gunakan `sudo ZETA_MODE=public bash install.sh` di host khusus. Hanya untuk staging yang diizinkan. Membuka aturan TCP 80/443 UFW, tidak mengaktifkan firewall yang sebelumnya nonaktif. Caddy mengelola TLS. Konfigurasi Caddy berbeda harus diselesaikan operator. Kegagalan HTTPS bukan sukses; periksa journalctl -u caddy dan jalankan ulang setelah DNS/sertifikat siap.
 5. Salin /etc/zetacloud/backup.key ke penyimpanan rahasia terpisah. Periksa sudo bash health-check.sh. Untuk pembaruan gunakan hanya paket baru tervalidasi dengan migrasi kompatibel, jalankan sudo bash update.sh dari direktori ekstraksi baru. Jika gagal setelah beralih, skrip memilih binary terdahulu dan merestart layanan, bukan mengembalikan database atau konfigurasi sistem. Periksa kesehatan dan log /var/log/zetacloud-install.log. sudo bash uninstall.sh membutuhkan DETACH dan hanya mematikan unit aplikasi.
 6. Belum tersedia unduhan rilis resmi. Jangan gunakan curl | sudo bash. Docker tidak diberikan kepada proses systemd, emulator nonaktif.
@@ -70,7 +76,21 @@ Jalur staging (Ubuntu 22.04/24.04 x86_64, systemd, 2 GB RAM, 8 GiB kosong, Docke
 curl -fsSL "https://raw.githubusercontent.com/sannforvnc/vncv2/${REV:?set REV}/install.sh" -o install.sh && sudo ZETA_REVISION="$REV" bash install.sh
 ```
 
-Skrip mengambil commit yang sama, membandingkan installer, membangun React dan Go dalam Docker, lalu menjalankan instalasi systemd. Tanpa ZETA_REVISION target adalah main, belum tersedia. Konfigurasi pertama: runtime.env root 0600 atau masukkan tujuh nilai saat diminta (termasuk port 5432 dan database postgres bila sesuai). Interaktif menghasilkan master key baru untuk database **baru**; saat memulihkan gunakan ZETA_CONFIG absolut dengan kunci asli. Simpan salinan rahasia terenkripsi di luar host. Tidak ada akses Docker untuk layanan aplikasi. Untuk pembaruan gunakan update.sh paket tervalidasi. Mode publik tetap memerlukan prosedur DNS, firewall dan TLS di atas.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dafd077d513f9429b2c03c7d9e4c55d8ecc66a9b8a79145a7d4f2e03efc9bb36 -->
+
+Installer mengambil revisi yang sama, membandingkan skrip, membangun React dan Go dalam Docker lalu memasang layanan systemd. Gunakan SHA yang sudah diverifikasi untuk ZETA_REVISION selama main belum dirilis.
+
+## First-Time Setup
+
+1. Siapkan proyek Supabase baru, buat akun Anda di Authentication → Users dan pastikan email terkonfirmasi. Salin User UID Anda sendiri. Buka Project Settings → API Keys dan Connect → Session pooler (port 5432).
+2. Jalankan installer dari terminal SSH interaktif. Ketika alamat dan kode muncul, buka terminal kedua di komputer Anda: `ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 USER@IP_VPS`. Ganti USER dan IP_VPS dengan akun dan alamat SSH. Jangan buka kedua port di firewall.
+3. Buka http://127.0.0.1:8787 di komputer yang menjalankan tunnel. Masukkan kode, URL proyek, publishable/anon key, UID pemilik, host dan sandi database. Secret key untuk Storage opsional. Pilih privat atau HTTPS untuk enam domain tetap setelah DNS siap. Klik Uji koneksi & simpan. Jika 15 menit terlewati, jalankan ulang installer.
+4. Tunggu hasil migrasi dan health check di terminal. Untuk staging buka http://127.0.0.1:8080, masuk sebagai pemilik, lalu buka Admin → Integrasi. Layanan tambahan tidak diperlukan untuk menyelesaikan wizard.
+5. Cadangkan konfigurasi dan kunci backup secara terpisah. Untuk pemulihan gunakan ZETA_CONFIG absolut milik root (0600) dengan master key asli. Wizard menolak skema zeta yang telah ada. Untuk update gunakan update.sh dengan paket tervalidasi.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

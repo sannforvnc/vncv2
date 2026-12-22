@@ -227,6 +227,11 @@ func private(r *http.Request, u user) (any, error) {
 		return rows(ctx, "select *, (select state from provisioning_jobs where order_id=orders.id) fulfillment,amount-cost-fee as gross_after_fee from orders order by created desc")
 	case "GET /api/admin/logs":
 		return rows(ctx, "select * from audit_logs order by id desc limit 100")
+	case "GET /api/admin/environment":
+		if u.Role != "superadmin" {
+			return nil, invalid
+		}
+		return environment(ctx)
 	case "GET /api/admin/settings":
 		return rows(ctx, `select s.service,s.version,s.created,c.paused,s.version=max(s.version) over(partition by s.service) latest
  from settings s left join integration_controls c using(service) order by s.created desc`)
@@ -326,6 +331,13 @@ func audit(ctx context.Context, tx pgx.Tx, u user, action string, detail any) er
 	return tx.Commit(ctx)
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "setup" {
+		if err := runSetup(); err != nil {
+			slog.Error("Setup gagal atau kedaluwarsa. Periksa terminal dan jalankan kembali installer.")
+			os.Exit(1)
+		}
+		return
+	}
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	mode := os.Getenv("ZETA_PROCESS")
 	if mode != "" && mode != "api" && mode != "worker" {
@@ -344,7 +356,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer cancel()
-	if anon != "" && (!strings.HasPrefix(anon, "sb_publishable_") || !strings.HasPrefix(authURL, "https://")) {
+	if anon != "" && (!publicKey(anon) || !strings.HasPrefix(authURL, "https://")) {
 		panic("expected HTTPS and a Supabase publishable key")
 	}
 	cfg, e := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))

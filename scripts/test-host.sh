@@ -15,13 +15,17 @@ create database zeta_restore owner zeta_stage;
 SQL
 export PGHOST=127.0.0.1 PGUSER=zeta_stage PGPASSWORD=$password
 for target in zeta_stage zeta_restore; do
- psql -X -v ON_ERROR_STOP=1 -d "$target" -c 'create schema auth; create table auth.users(id uuid primary key)'
+ psql -X -v ON_ERROR_STOP=1 -d "$target" -c 'create schema auth; create table auth.users(id uuid primary key,email_confirmed_at timestamptz)'
 done
+uid=$(psql -XAt -d zeta_stage -c 'insert into auth.users values(gen_random_uuid(),now()) returning id' -q)
+psql -X -v ON_ERROR_STOP=1 -d zeta_restore -c "insert into auth.users values('$uid',now())"
 cat > runtime.env <<CFG
 PGHOST=127.0.0.1
 PGUSER=zeta_stage
 PGPASSWORD=$password
 PGDATABASE=zeta_stage
+ZETA_FIRST_OWNER=$uid
+ZETA_FIRST_MODE=staging
 MASTER_KEY_BASE64=$(openssl rand -base64 32)
 CFG
 sed 's/PGDATABASE=zeta_stage/PGDATABASE=zeta_restore/' runtime.env > restore.env
@@ -30,11 +34,18 @@ if [[ ${GITHUB_EVENT_NAME:-} == push && $GITHUB_REPOSITORY == sannforvnc/vncv2 ]
  mkdir download
  curl -fsSL --retry 3 "https://raw.githubusercontent.com/sannforvnc/vncv2/$GITHUB_SHA/install.sh" -o download/install.sh
  cmp install.sh download/install.sh
- sudo ZETA_REVISION="$GITHUB_SHA" ZETA_CONFIG="$tmp/runtime.env" bash download/install.sh
+ sudo cp runtime.env download/.env
+ sudo ZETA_REVISION="$GITHUB_SHA" bash download/install.sh
 else
  sudo bash install.sh
 fi
+sudo cmp runtime.env /etc/zetacloud/.env
+[[ $(sudo stat -c '%u:%a' /etc/zetacloud/.env) == 0:600 ]]
 sudo bash install.sh
+sudo cmp runtime.env /etc/zetacloud/runtime.env
+[[ $(psql -XAt -d zeta_stage -c "select id from zeta.profiles where role='superadmin'") == "$uid" ]]
+[[ $(psql -XAt -d zeta_stage -c "select count(*) from zeta.audit_logs where action='bootstrap'") == 1 ]]
+if sudo ./zetacloud setup; then exit 1; fi
 sudo systemctl restart zetacloud-api zetacloud-worker
 sudo bash health-check.sh
 sudo bash backup.sh

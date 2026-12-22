@@ -16,7 +16,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:c78c03466c65acae91da6cb222a7e263a7bff730f0988b3e29a59174b47a3797 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e1dfd3682fbb01e2405a09fecad7458be29107a02bcbd361555b4e4714e60b84 -->
+
 # Kontrol dan batas pengujian
+
+Wizard terpisah dari listener API: 127.0.0.1:8787 lewat tunnel SSH, Host dan Origin tetap, kode acak sekali pakai ke /dev/tty, 15 menit. Gunakan terminal privat tanpa perekaman. Tidak ada jalur setup publik. Root 0600 melindungi sandi PG dan kunci induk. Secret Storage disegel dengan AES-GCM terikat URL proyek; master key berada di file yang sama sehingga lindungi seluruh konfigurasi seperti brankas. Kunci publishable/anon memang dibaca klien.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Backend menghubungi Supabase Auth untuk setiap permintaan privat dan memeriksa email terkonfirmasi. Peran berasal dari profiles. RLS menolak akses langsung klien; backend sebagai pemilik skema wajib memfilter pemilik. Otorisasi menggunakan bearer, tanpa cookie sesi bersama. Hanya gunakan origin tepercaya dengan HTTPS. Caddy menolak framing dan MIME sniffing.
 

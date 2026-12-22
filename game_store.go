@@ -25,6 +25,13 @@ func hashGame(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)
 // Fixed private Supabase bucket. Neither credential nor signed path goes to the client.
 func storage(ctx context.Context, path string, body []byte) ([]byte, error) {
 	secret := os.Getenv("J2ME_STORAGE_KEY")
+	if sealed := os.Getenv("J2ME_STORAGE_SEALED"); sealed != "" {
+		var err error
+		secret, err = storageKey(sealed)
+		if err != nil {
+			return nil, invalid
+		}
+	}
 	if secret == "" || !strings.HasPrefix(authURL, "https://") {
 		return nil, invalid
 	}

@@ -48,7 +48,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:36b12899a8128e5c2f03282dcca215985f3e26b828b2ed6d6dd43def3066a29c -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:877b67b2c8718e9b721ebc4308546d033726a5d8d0dea91d4bc29888a0557618 -->
+
 # REST /api
+
+GET /api/admin/environment (superadmin) mengembalikan daftar Service, Status, Checked dan Guide tanpa nilai rahasia. Pengujian DNS dapat memakai cache 60 detik. Fintar, email dan inventaris menggunakan hasil pemeriksaan tersimpan. POST /setup hanya tersedia pada proses sementara lokal installer, bukan API pelanggan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 JSON, maksimum 64 KiB. Token bearer Supabase diperlukan selain rute publik. Kegagalan identitas 401, akses admin 403, input/operasi tidak tersedia 422, pembatasan 429, kesalahan internal 500. Beberapa batasan SQL masih memberi 500. Lakukan GET baru setelah mutasi; banyak operasi sukses mengembalikan null.
 

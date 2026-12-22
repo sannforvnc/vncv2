@@ -8,7 +8,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:e74986bba5893799e16e9d2b88a3badc783cce3047bde2e27c094c034d64bd87 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6df32969b2e1b4114b8c35b3f24a4026ac45f66881c2546527683cd331e2a2fc -->
+
 # Deployment privat
+
+Pada VPS baru tanpa konfigurasi, installer menjalankan wizard lokal sekali lewat tunnel SSH. Setelah validasi Supabase, installer menghubungkan .env privat ke runtime.env, memigrasi skema lalu memberi peran pemilik. Gunakan mode staging selama DNS/TLS belum lulus. Lihat INSTALLATION.md.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 1. Pilih host terisolasi. Sediakan dependensi dan basis data sesuai INSTALLATION.md. Jalankan aplikasi sebagai pengguna khusus dari current/. Port backend 127.0.0.1:8080. Jangan buka port database atau backend ke publik.
 2. Caddyfile memetakan zetacloud, admin, api-zetav1, login, console, vnc di bawah zeetasi.cloud ke backend yang sama. Ini belum memisahkan aplikasi per domain. Jalankan caddy validate --config Caddyfile. scripts/test-proxy.sh memakai sertifikat sementara dan resolusi lokal untuk menguji keenam rute pada 18443 tanpa mengubah DNS.

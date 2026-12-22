@@ -31,8 +31,11 @@ if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
  git -C "$work/app" fetch -q --depth=1 https://github.com/sannforvnc/vncv2.git "$revision"
  git -C "$work/app" checkout -q --detach FETCH_HEAD
  cmp install.sh "$work/app/install.sh"
- config=${ZETA_CONFIG:-$PWD/runtime.env}
- [[ $config == /* ]]
+ config=${ZETA_CONFIG:-}
+ if [[ -z $config ]]; then
+  if [[ -e .env ]]; then config=$PWD/.env; elif [[ -e runtime.env ]]; then config=$PWD/runtime.env; fi
+ fi
+ [[ -z $config || $config == /* ]]
  cd "$work/app"
  git rev-parse HEAD >REVISION
  stage=build
@@ -40,23 +43,6 @@ if [[ ! -f REVISION || ! -x zetacloud || ! -s dist/index.html ]]; then
  cid=$(docker create "$(cat "$work/image")" /zetacloud)
  docker cp "$cid:/zetacloud" .
  docker cp "$cid:/dist" .
- if [[ ! -f /etc/zetacloud/runtime.env && ! -f $config ]]; then
-  stage=bootstrap
-  [[ -t 0 ]]
-  config=$work/bootstrap.env
-  for key in PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
-   read -rsp "$key: " value
-   echo
-   [[ -n $value ]]
-   printf '%s=%s\n' "$key" "$value" >>"$config"
-  done
-  cat >>"$config" <<CFG
-PGSSLMODE=verify-full
-PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
-ZETA_REQUIRE_AUTH=1
-MASTER_KEY_BASE64=$(openssl rand -base64 32)
-CFG
- fi
  stage=install
  ZETA_CONFIG=$config bash ./install.sh
  trap - EXIT
@@ -104,13 +90,25 @@ mode=${ZETA_MODE:-staging}
 step configuration
 install -d -m700 "$conf"
 source deploy/env.sh
-if [[ ! -f $conf/runtime.env ]]; then
- input=${ZETA_CONFIG:-$PWD/runtime.env}
- load_config "$input"
- # Persist first configuration only after remote connectivity checks.
- pending=$input
+if [[ ! -e $conf/runtime.env ]]; then
+ [[ ! -L $conf/runtime.env ]]
+ if [[ -e $conf/.env ]]; then
+  pending=$conf/.env
+ elif [[ -n ${ZETA_CONFIG:-} ]]; then
+  pending=$ZETA_CONFIG
+ elif [[ -e .env ]]; then
+  pending=$PWD/.env
+ elif [[ -e runtime.env ]]; then
+  pending=$PWD/runtime.env
+ else
+  [[ -z $old && -t 0 ]] || { echo 'Initial setup requires an interactive SSH terminal or ZETA_CONFIG.' >&2; exit 1; }
+  step first-time-setup
+  ./zetacloud setup
+  pending=$conf/.env
+ fi
 fi
 load_config "${pending:-$conf/runtime.env}"
+if [[ ! -e $conf/configured && -n ${ZETA_FIRST_MODE:-} ]]; then mode=${ZETA_MODE:-$ZETA_FIRST_MODE}; fi
 if [[ ${ZETA_REQUIRE_AUTH:-} == 1 ]]; then
  step supabase-auth
  printf 'header = "apikey: %s"\n' "$SUPABASE_PUBLISHABLE_KEY" |
@@ -133,10 +131,21 @@ if [[ ! -x /usr/lib/postgresql/$((version/10000))/bin/pg_dump ]]; then
 fi
 source scripts/pg-client.sh
 select_pg_client
-if [[ -n ${pending:-} ]]; then install -m600 "$pending" "$conf/runtime.env"; fi
+if [[ -n ${pending:-} ]]; then
+ if [[ $pending != "$conf/.env" ]]; then
+  [[ ! -L $conf/.env ]]
+  install -m600 "$pending" "$conf/.env"
+ fi
+ ln "$conf/.env" "$conf/runtime.env"
+fi
 schema=$(psql -XAt -v ON_ERROR_STOP=1 -c "select to_regnamespace('zeta') is not null")
 if [[ $schema == t ]]; then ./backup.sh; fi
 scripts/migrate.sh
+if [[ -n ${ZETA_FIRST_OWNER:-} && ! -e $conf/owner-initialized ]]; then
+ step first-owner
+ scripts/bootstrap-admin.sh "$ZETA_FIRST_OWNER"
+ touch "$conf/owner-initialized"
+fi
 step services
 if ! id zetacloud >/dev/null 2>&1; then useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin zetacloud; fi
 [[ $(id -u zetacloud) != 0 ]]
@@ -185,4 +194,7 @@ if [[ $mode == public ]]; then
  touch "$conf/public"
  ./health-check.sh
 fi
+touch "$conf/configured"
+if [[ $mode == staging ]]; then echo 'Akses privat: http://127.0.0.1:8080 melalui SSH tunnel.'; fi
+echo 'Masuk sebagai pemilik → Admin → Integrasi untuk memeriksa konfigurasi.'
 step "Healthy: $rev ($mode). Securely escrow /etc/zetacloud/backup.key separately."

@@ -4,7 +4,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:9e9b8ec664ee935eda78e2e9fb42b94c0414055dc69b0cafbd47ea459e70b3be -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:600b8b598e676d61924088bf086c4f048e26e2de616bc39db18658df577f60a5 -->
+
 # Gerbang terbuka
+
+Wizard: hanya proyek hosted baru dengan host Direct atau Session pooler, sandi kompatibel systemd, dan pilihan privat atau enam domain tetap. Koneksi hosted dan pengujian clean VPS masih memerlukan akses.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Lihat [tracker dan regresi](../PROJECT_STATUS.md) untuk B01–B17 dan cakupan sandbox. Jangan menerima transaksi produksi.
 

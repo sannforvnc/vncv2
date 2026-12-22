@@ -164,6 +164,8 @@ func browserFlow(t *testing.T, actor string, touch bool) {
 		}
 		click("Integrasi")
 		wait("Checkout sandbox baru")
+		wait("Environment & Integrations")
+		wait("Supabase Auth")
 		click("Uji koneksi")
 		wait("Uji koneksi berhasil")
 		click("J2ME · Game Library")

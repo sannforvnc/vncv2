@@ -21,7 +21,13 @@
 | ZETA_ROOT | Direktori absolut rilis privat, default ~/.local/share/zetacloud |
 | ZETA_TEST, ZETA_TEST_DB, ZETA_BROWSER | Khusus pengujian; scripts/test-db.sh mengatur dua pertama. ZETA_BROWSER=1 memakai Chromium Preview terdaftar |
 
-Tidak ada pembacaan .env otomatis. Jangan memakai service role sebagai publishable key. API Fintar, DigitalOcean dan SMTP2GO disimpan lewat admin, bukan variabel frontend.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e4cceda54ed9406af14240608d43fb4db19e2ce1bc4c5475a6ac1949da5e8327 -->
+
+Installer membaca runtime.env yang sudah terpasang terlebih dahulu, kemudian /etc/zetacloud/.env, ZETA_CONFIG, .env atau runtime.env di direktori skrip. Jika kosong semua, wizard membuat /etc/zetacloud/.env root 0600 dan installer membuat hard link runtime.env untuk systemd. Proses Go di luar installer tidak memuat dotenv. ZETA_FIRST_OWNER dan ZETA_FIRST_MODE untuk bootstrap; J2ME_STORAGE_SEALED berisi ciphertext server, bukan kunci mentah. Kunci anon JWT lama diterima hanya di kolom kunci publik bila role anon. Fintar, SMTP2GO dan provider dikonfigurasi melalui admin.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Systemd
 

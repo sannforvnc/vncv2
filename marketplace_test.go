@@ -42,6 +42,8 @@ const buyer = "20000000-0000-4000-8000-000000000002"
 func (mockAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 	var body string
 	switch r.URL.Host + r.URL.Path {
+	case "mock.test/auth/v1/settings":
+		body = `{"external":{"email":true}}`
 	case "mock.test/auth/v1/user":
 		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if token == testSession("aal1") || token == testSession("aal2") {
@@ -447,6 +449,24 @@ func TestMarketplace(t *testing.T) {
 		var count int
 		if e = db.QueryRow(ctx, "select (inventory->>'used')::int from provider_accounts where service=$1", name+":sample").Scan(&count); e != nil || count != map[string]int{"AWS": 2, "Microsoft Azure": 2, "Alibaba Cloud": 13}[name] {
 			t.Fatal(name, count, e)
+		}
+	}
+	routeCache.results = nil
+	for _, r := range routes {
+		routeCache.results = append(routeCache.results, domainResult{Host: r.host + ".zeetasi.cloud", Health: "Gagal"})
+	}
+	routeCache.until = time.Now().Add(10 * time.Minute)
+	t.Cleanup(func() { routeCache.results = nil; routeCache.until = time.Time{} })
+	call(buyer, "admin/environment", nil, 403)
+	env := call(owner, "admin/environment", nil, 200)
+	for _, expected := range []string{"Supabase Auth", "READY", "DigitalOcean:a", "Fintar", "SMTP2GO"} {
+		if !strings.Contains(env, expected) {
+			t.Fatal("missing service", expected)
+		}
+	}
+	for _, secret := range []string{"mock-ocean", "synthetic-signing-secret", "ft_test_mock", "fixture-only", os.Getenv("MASTER_KEY_BASE64")} {
+		if strings.Contains(env, secret) {
+			t.Fatal("secret in environment report")
 		}
 	}
 	accounts := call(owner, "admin/accounts", nil, 200)

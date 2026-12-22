@@ -12,7 +12,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:01882c91337d6abfa44536bf7ef02f1b0ca8be8503a0bdba363f831f58cc43d9 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:988cc3d814d1239e5eb363c05dc474bef644dff48b6c7cdf0f78fb610969bda8 -->
+
 # Pemulihan
+
+Pada instalasi wizard, /etc/zetacloud/.env dan runtime.env menunjuk inode yang sama. Simpan salinan terenkripsi runtime.env, backup.key dan penanda owner-initialized, configured serta public (jika ada) secara privat di luar VPS. Jangan membuat kunci baru saat pemulihan. Pulihkan identitas Supabase sebelum dump zeta. Jangan menyalin konfigurasi ke Git.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Siapkan PGPASSFILE dan BACKUP_KEY_FILE privat, terpisah dari master key. Simpan backup di volume terlindungi. Jalankan scripts/backup.sh /protected/unique.dump.gpg. Nama harus baru. Dump format custom hanya mencakup skema zeta dan tidak menyertakan owner atau ACL.
 - Cadangkan proyek Supabase, auth.users, penyimpanan objek dan secret secara independen. Pastikan identitas tersedia pada snapshot yang sama. Hentikan penulisan sebelum membuat snapshot untuk pemindahan.

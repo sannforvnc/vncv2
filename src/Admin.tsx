@@ -2,6 +2,97 @@ import Library from "./Library";
 import Pricing from "./Pricing";
 import { useEffect, useState } from "react";
 import { api, categories, rp, type Product } from "./main";
+type Check = {
+  Service: string;
+  Status: string;
+  Checked: string | null;
+  Guide: string;
+};
+function Environment({
+  revision,
+  providers,
+}: {
+  revision: unknown;
+  providers: () => void;
+}) {
+  const [checks, setChecks] = useState<Check[]>([]),
+    [status, setStatus] = useState(""),
+    [reload, update] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setStatus("Memeriksa koneksi…");
+    setChecks([]);
+    api("admin/environment")
+      .then((rows) => {
+        if (current) {
+          setChecks(rows);
+          setStatus("");
+        }
+      })
+      .catch(() => {
+        if (current)
+          setStatus("Pemeriksaan gagal. Periksa koneksi dan sesi admin.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [revision, reload]);
+  return (
+    <section className="panel">
+      <small>Settings</small>
+      <h2>Environment &amp; Integrations</h2>
+      <p>
+        Status per layanan berdasarkan pengujian terakhir. READY tidak berarti
+        siap produksi. DNS dan TLS diperbarui tiap menit.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className="outline"
+          disabled={status === "Memeriksa koneksi…"}
+          onClick={() => update((n) => n + 1)}
+        >
+          Periksa server &amp; domain
+        </button>
+        <button className="outline" onClick={providers}>
+          Uji &amp; kelola akun provider
+        </button>
+      </div>
+      <p role="status">{status}</p>
+      <div className="grid gap-2 md:grid-cols-2">
+        {checks.map((item) => (
+          <details
+            key={item.Service}
+            className="rounded-xl border border-slate-500/30 p-3 break-words"
+          >
+            <summary className="cursor-pointer">
+              <strong>{item.Service}</strong>
+              <br />
+              <small
+                className={
+                  item.Status === "READY"
+                    ? "text-emerald-500"
+                    : item.Status === "CONNECTION_FAILED"
+                      ? "text-rose-500"
+                      : "text-amber-500"
+                }
+              >
+                {item.Status}
+              </small>
+            </summary>
+            <p>{item.Guide}</p>
+            <small>
+              {item.Checked
+                ? new Date(item.Checked).toLocaleString("id-ID")
+                : "Belum diuji"}
+            </small>
+          </details>
+        ))}
+      </div>
+      <h3>Tambah atau ganti kredensial</h3>
+      <small>Konfigurasi aktif tetap digunakan jika validasi baru gagal.</small>
+    </section>
+  );
+}
 const tabs = {
   library: "J2ME · Game Library",
   rates: "Aturan referral",
@@ -259,6 +350,15 @@ export function Admin({
             Buat voucher
           </button>
         </form>
+      )}
+      {tab === "settings" && superadmin && (
+        <Environment
+          revision={data}
+          providers={() => {
+            D([]);
+            T("accounts");
+          }}
+        />
       )}
       {tab === "settings" && superadmin && (
         <form

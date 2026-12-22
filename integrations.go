@@ -18,7 +18,10 @@ import (
 type config struct{ Service, Account, Key, Secret, Sender, Tenant, Subscription, Region string }
 
 func vault() (cipher.AEAD, error) {
-	k, e := base64.StdEncoding.DecodeString(os.Getenv("MASTER_KEY_BASE64"))
+	return keyBox(os.Getenv("MASTER_KEY_BASE64"))
+}
+func keyBox(encoded string) (cipher.AEAD, error) {
+	k, e := base64.StdEncoding.DecodeString(encoded)
 	if e != nil || len(k) != 32 {
 		return nil, invalid
 	}
@@ -243,6 +246,9 @@ func integrationControl(r *http.Request, u user) error {
 		}
 		var result M
 		if request(ctx, payments, c.Key, "", nil, &result) != nil || result == nil {
+			if _, err := db.Exec(ctx, "insert into audit_logs(actor,action,detail) values($1,'integration.failed',$2)", u.ID, x); err != nil {
+				return err
+			}
 			return invalid
 		}
 	} else if x.Action != "pause" && x.Action != "resume" {

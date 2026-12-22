@@ -68,7 +68,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:55dbab66a3b2a7f899e8e8302fb4f908c4e05c1145fa0e2189b036121387242a -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:20baef456b29ead8000539ca2a8769dc6735a37891e9e85c84f4a48ba1af39d3 -->
+
 # Perubahan belum dirilis
+
+- Installer: wizard pemilik via SSH tunnel, konfigurasi .env eksklusif dan bootstrap UID terverifikasi; kontrol integrasi menampilkan status pengujian. Instalasi runtime.env lama tetap didukung.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Fondasi Go dan SPA Indonesia, 29 paket simulasi, editor harga, reseller, kupon, audit, checkout uji dan kredensial berversi.
 - 003 menambahkan snapshot durasi, invoice cetak, saldo dan mutasi sandbox, refund internal, perpanjangan, tiket, notifikasi, analitik kontribusi serta akun DigitalOcean yang dapat dijeda dan disinkron manual.

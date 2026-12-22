@@ -1,6 +1,14 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0b40da810c2f12ea8781ca6eacc470805a1ed064e6b86c55496b93a83b2b1b8a -->
+
 # Gerbang rilis ZetaCloud
+
+- [ ] Uji wizard via tunnel pada VPS baru dengan Supabase hosted, verifikasi pemilik, akses admin, mode file, penolakan setup ulang, dan pemulihan konfigurasi asli. Tes mock dan runner staging tidak menggantikan langkah ini.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Jangan menerbitkan v1.0.0 sampai bukti tersedia untuk commit yang sama. Periksa PROJECT_STATUS.md dan simpan ID workflow, host, waktu, versi dan hasil sebelum mencentang.
 

@@ -76,7 +76,17 @@
 
 <!-- coderabbit-ai-generated-section:v1:dc8b335e0210333de847b3f879a118144ccd6b437a3adb0ef9d4b0c891819f37 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3c6328dc4dc8cc97648b68d9d0a00d4e8f300dfecd601953783e442861d07fd2 -->
+
 # ZetaCloud — kontrol rilis
+
+## Setup pemilik · IN_PROGRESS
+
+setup.go, setup.html, install.sh, deploy/env.sh, scripts/bootstrap-admin.sh, environment.go dan src/Admin.tsx. PASSED lokal: build Go dan React, lint, ShellCheck, vet, race PostgreSQL 016, wizard Chromium dengan verifikasi simulasi, akses admin/pelanggan dan rollback staging. B26 (P2 marketplace_test.go): fixture domain tunggal menyebabkan timeout dashboard, diganti enam host dan E2E ulang PASSED. FAILED probe publik: DNS zetacloud/api-zetav1/login/console, HTTPS admin/vnc. BLOCKED Supabase hosted dan VPS fisik; berikutnya uji wizard melalui SSH menggunakan proyek baru. Runner Ubuntu menguji file awal dan instalasi ulang, bukan akun Supabase live.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **IN_PROGRESS — rilis ditahan.** Lingkungan lokal PostgreSQL 18, Go 1.26, Node 24. Tidak ada pesanan live yang diizinkan.
 

@@ -52,7 +52,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:385766c9fde0b831e2e9d1e53d873bfea2e5428a8dbad21047f64cace64f198a -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dc3c3ed4c154c32c3e25a7e914dcc062ded9f9769d9d5472dd582be99127d253 -->
+
 # ZetaCloud — marketplace sandbox
+
+**VPS baru:** ikuti [First-Time Setup](INSTALLATION.md#first-time-setup). Installer membuat konfigurasi melalui wizard privat. Siapkan Supabase dan UUID pemilik terverifikasi, lalu tambahkan layanan lain di Admin → Integrasi. Petunjuk variabel manual di bawah hanya untuk pengembangan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 This is an incomplete development build. Keep it private. No live payments or automatic service delivery. Product simulations are visible and cannot be purchased.
 

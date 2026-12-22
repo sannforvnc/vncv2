@@ -1,0 +1,24 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZetaCloud · First-Time Setup</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#202954,transparent 65%),#080e1c;color:#eff3ff;font:16px/1.6 system-ui;margin:0;color-scheme:dark}main{max-width:650px;margin:auto;padding:4vw 20px}header{font-weight:750;font-size:22px}b{color:#88afff}small{color:#acbddb;display:block}form{background:#10182c;border:1px solid #34415c;padding:clamp(16px,4vw,36px);border-radius:22px;margin:22px 0}h1{line-height:1.2;font-size:28px}label{display:block;margin-top:18px}input,select,button{display:block;width:100%;padding:12px;font:inherit;border:1px solid #374867;border-radius:10px;background:#090f20;margin:6px 0}button{background:#4168df;cursor:pointer;margin-top:24px;font-weight:650}button:disabled{opacity:.6}output{display:block;color:#ffcd90;margin-top:12px}
+</style>
+<main><header><b>◈</b> ZetaCloud</header>
+<form autocomplete="off"><b>FIRST-TIME SETUP</b><h1>Hubungkan proyek Anda</h1>
+<small>Untuk instalasi baru. Master key dibuat otomatis di VPS. Jangan bagikan kode atau kunci Anda.</small>
+<label>Kode sekali pakai dari terminal<input name="code" required type="password"></label>
+<label>URL proyek Supabase<input name="project" type="url" placeholder="https://…supabase.co" required></label>
+<label>Publishable key atau anon<input name="public" type="password" required></label>
+<small>Supabase → Project Settings → API Keys. Gunakan kunci publik untuk login.</small>
+<label>UUID pemilik<input name="owner" required></label>
+<small>Authentication → Users → buat akun Anda, konfirmasi email, lalu salin User UID untuk superadmin pertama.</small>
+<label>Host PostgreSQL<input name="host" required></label>
+<small>Connect → Session pooler atau Direct → Host. Port 5432, database postgres.</small>
+<label>Sandi database<input name="password" type="password" required></label>
+<label>Akses aplikasi<select name="mode"><option value="staging">Privat · loopback VPS</option><option value="public">HTTPS · zeetasi.cloud</option></select></label>
+<small>Untuk HTTPS, arahkan DNS zetacloud, admin, login, api-zetav1, console dan vnc ke VPS terlebih dahulu.</small>
+<details><summary>Opsional · Storage J2ME</summary><label>Secret key atau service_role Supabase<input type="password" name="storage"></label><small>Hanya untuk server. Dienkripsi saat disimpan.</small></details>
+<button>Uji koneksi &amp; simpan</button><output role="status"></output>
+</form>
+<small>Berikutnya · Admin → Integrasi<br>Fintar, SMTP2GO dan akun cloud dapat diatur nanti.</small></main>
+<script src="/setup.js"></script></html>
